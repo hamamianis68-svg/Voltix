@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VolTix | متجر إلكتروني</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    background:#080808;
+    color:#fff;
+    font-family:Arial,sans-serif;
+}
+
+header{
+    background:#0d0d0d;
+    border-bottom:1px solid #292929;
+    padding:15px 5%;
+    display:flex;
+    align-items:center;
+    gap:15px;
+    position:sticky;
+    top:0;
+    z-index:10;
+}
+
+.logo{
+    font-size:27px;
+    font-weight:900;
+    color:#d4af37;
+}
+
+.logo span{
+    color:white;
+}
+
+.search{
+    flex:1;
+    background:#181818;
+    color:white;
+    border:1px solid #333;
+    border-radius:12px;
+    padding:13px;
+    font-size:15px;
+}
+
+.cart{
+    background:#d4af37;
+    color:#080808;
+    border:0;
+    border-radius:10px;
+    padding:12px 16px;
+    font-weight:bold;
+}
+
+.hero{
+    margin:25px 5%;
+    padding:40px 7%;
+    border-radius:25px;
+    border:1px solid #292929;
+    background:linear-gradient(120deg,#191919,#080808);
+}
+
+.hero h1{
+    font-size:42px;
+    margin:0 0 12px;
+}
+
+.gold{
+    color:#d4af37;
+}
+
+.hero p{
+    color:#aaa;
+    line-height:1.8;
+}
+
+.button{
+    background:#d4af37;
+    color:#080808;
+    border:0;
+    padding:13px 24px;
+    border-radius:10px;
+    font-weight:bold;
+    margin-top:10px;
+}
+
+section{
+    padding:0 5% 35px;
+}
+
+.title{
+    font-size:25px;
+    font-weight:bold;
+    margin:20px 0;
+}
+
+.categories{
+    display:flex;
+    gap:10px;
+    overflow:auto;
+}
+
+.category{
+    min-width:110px;
+    background:#131313;
+    border:1px solid #292929;
+    border-radius:15px;
+    padding:18px;
+    text-align:center;
+}
+
+.category div{
+    font-size:28px;
+    margin-bottom:8px;
+}
+
+.products{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:14px;
+}
+
+.product{
+    background:#121212;
+    border:1px solid #292929;
+    border-radius:17px;
+    overflow:hidden;
+}
+
+.product-image{
+    height:145px;
+    background:#1b1b1b;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:60px;
+}
+
+.info{
+    padding:13px;
+}
+
+.category-name{
+    color:#d4af37;
+    font-size:12px;
+}
+
+.product-name{
+    font-weight:bold;
+    margin:7px 0;
+}
+
+.rating{
+    color:#d4af37;
+}
+
+.price{
+    font-size:18px;
+    font-weight:900;
+    margin-top:9px;
+}
+
+.add{
+    width:100%;
+    margin-top:12px;
+    padding:11px;
+    border-radius:9px;
+    border:1px solid #80691d;
+    background:#171717;
+    color:white;
+    font-weight:bold;
+}
+
+footer{
+    text-align:center;
+    color:#777;
+    padding:30px;
+    border-top:1px solid #222;
+}
+
+@media(min-width:800px){
+    .products{
+        grid-template-columns:repeat(4,1fr);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Vol<span>Tix</span></div>
+
+    <input
+        id="search"
+        class="search"
+        placeholder="ابحث عن منتج..."
+        oninput="filterProducts()"
+    >
+
+    <button class="cart">
+        🛒 السلة <span id="cartCount">0</span>
+    </button>
+</header>
+
+<div class="hero">
+    <h1>تسوق <span class="gold">بفخامة</span></h1>
+
+    <p>
+        مرحبًا بك في VolTix<br>
+        اكتشف منتجات مميزة بأسعار تنافسية داخل تونس.
+    </p>
+
+    <button class="button" onclick="document.getElementById('products').scrollIntoView()">
+        ابدأ التسوق
+    </button>
+</div>
+
+<section>
+    <div class="title">التصنيفات</div>
+
+    <div class="categories">
+        <div class="category">
+            <div>📱</div>
+            إلكترونيات
+        </div>
+
+        <div class="category">
+            <div>👟</div>
+            أزياء
+        </div>
+
+        <div class="category">
+            <div>🏠</div>
+            المنزل
+        </div>
+
+        <div class="category">
+            <div>⚽</div>
+            رياضة
+        </div>
+
+        <div class="category">
+            <div>✨</div>
+            جمال
+        </div>
+    </div>
+</section>
+
+<section id="products">
+
+    <div class="title">
+        منتجات VolTix
+    </div>
+
+    <div id="productList" class="products">
+        جاري تحميل المنتجات...
+    </div>
+
+</section>
+
+<footer>
+    © 2026 VolTix — جميع الحقوق محفوظة
+</footer>
+
+<script>
+
+let products=[];
+let cart=0;
+
+async function loadProducts(){
+
+    try{
+
+        const response=await fetch('/products');
+
+        products=await response.json();
+
+        displayProducts(products);
+
+    }catch(error){
+
+        document.getElementById('productList').innerHTML=
+        '<p>حدث خطأ في تحميل المنتجات</p>';
+
+    }
+
+}
+
+function displayProducts(list){
+
+    const container=document.getElementById('productList');
+
+    container.innerHTML='';
+
+    list.forEach(product=>{
+
+        container.innerHTML+=`
+
+        <div class="product">
+
+            <div class="product-image">
+                🛍️
+            </div>
+
+            <div class="info">
+
+                <div class="category-name">
+                    ${product.category}
+                </div>
+
+                <div class="product-name">
+                    ${product.name}
+                </div>
+
+                <div class="rating">
+                    ★★★★★
+                </div>
+
+                <div class="price">
+                    ${product.price.toFixed(2)} ${product.currency}
+                </div>
+
+                <button
+                    class="add"
+                    onclick="addToCart()">
+                    إضافة إلى السلة
+                </button>
+
+            </div>
+
+        </div>
+
+        `;
+
+    });
+
+}
+
+function addToCart(){
+
+    cart++;
+
+    document.getElementById('cartCount').textContent=cart;
+
+}
+
+function filterProducts(){
+
+    const text=document
+        .getElementById('search')
+        .value
+        .toLowerCase();
+
+    const filtered=products.filter(product=>
+        product.name.toLowerCase().includes(text) ||
+        product.category.toLowerCase().includes(text)
+    );
+
+    displayProducts(filtered);
+
+}
+
+loadProducts();
+
+</script>
+
+</body>
+</html>

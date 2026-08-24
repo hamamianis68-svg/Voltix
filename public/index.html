@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VolTix Marketplace</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Arial,Tahoma,sans-serif;
+  background:#f5f7fb;
+  color:#172033;
+}
+
+header{
+  background:#111827;
+  color:white;
+  padding:16px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  flex-wrap:wrap;
+}
+
+.logo{
+  font-size:25px;
+  font-weight:bold;
+}
+
+nav{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+button{
+  border:0;
+  border-radius:9px;
+  padding:11px 16px;
+  cursor:pointer;
+  font-size:15px;
+  background:#2563eb;
+  color:white;
+}
+
+button:hover{
+  opacity:.9;
+}
+
+.btn-dark{
+  background:#374151;
+}
+
+.btn-green{
+  background:#059669;
+}
+
+.btn-red{
+  background:#dc2626;
+}
+
+.container{
+  max-width:1100px;
+  margin:auto;
+  padding:25px 15px;
+}
+
+.hero{
+  background:white;
+  padding:30px;
+  border-radius:16px;
+  margin-bottom:25px;
+  box-shadow:0 4px 20px #0000000d;
+}
+
+.hero h1{
+  margin-top:0;
+}
+
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:18px;
+}
+
+.product{
+  background:white;
+  border-radius:15px;
+  padding:16px;
+  box-shadow:0 4px 15px #0000000c;
+}
+
+.product img{
+  width:100%;
+  height:180px;
+  object-fit:cover;
+  border-radius:10px;
+  background:#eee;
+}
+
+.price{
+  font-size:21px;
+  font-weight:bold;
+  margin:10px 0;
+}
+
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#0008;
+  z-index:10;
+  align-items:center;
+  justify-content:center;
+  padding:15px;
+}
+
+.modal.active{
+  display:flex;
+}
+
+.panel{
+  background:white;
+  width:100%;
+  max-width:520px;
+  max-height:90vh;
+  overflow:auto;
+  border-radius:16px;
+  padding:22px;
+}
+
+input,select,textarea{
+  width:100%;
+  padding:12px;
+  margin:7px 0 12px;
+  border:1px solid #d1d5db;
+  border-radius:8px;
+  font-size:15px;
+}
+
+textarea{
+  min-height:80px;
+}
+
+.message{
+  padding:12px;
+  background:#eef2ff;
+  border-radius:8px;
+  margin:10px 0;
+}
+
+.order{
+  border:1px solid #ddd;
+  border-radius:10px;
+  padding:12px;
+  margin:10px 0;
+}
+
+.cart-item{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 0;
+  border-bottom:1px solid #eee;
+}
+
+.total{
+  font-size:22px;
+  font-weight:bold;
+  margin:15px 0;
+}
+
+.hidden{
+  display:none!important;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">⚡ VolTix</div>
+
+<nav>
+<button onclick="showHome()">الرئيسية</button>
+<button onclick="openCart()">🛒 السلة (<span id="cartCount">0</span>)</button>
+<button onclick="openAccount()">👤 الحساب</button>
+<button onclick="openSeller()">🏪 البائع</button>
+</nav>
+
+</header>
+
+<div class="container">
+
+<section class="hero">
+
+<h1>مرحبًا بك في VolTix</h1>
+
+<p>
+سوق إلكتروني يجمع بين العملاء والبائعين،
+وVolTix يعمل كوسيط لتنظيم الطلبات.
+</p>
+
+<button onclick="openRegister()">إنشاء حساب</button>
+<button class="btn-dark" onclick="openLogin()">تسجيل الدخول</button>
+
+</section>
+
+<h2>🛍️ المنتجات</h2>
+
+<div id="products" class="products">
+جاري تحميل المنتجات...
+</div>
+
+</div>
+
+
+<!-- ACCOUNT -->
+
+<div id="accountModal" class="modal">
+
+<div class="panel">
+
+<button class="btn-red" onclick="closeAll()">إغلاق</button>
+
+<h2>👤 الحساب</h2>
+
+<div id="accountStatus"></div>
+
+<div id="accountActions"></div>
+
+</div>
+
+</div>
+
+
+<!-- REGISTER -->
+
+<div id="registerModal" class="modal">
+
+<div class="panel">
+
+<button class="btn-red" onclick="closeAll()">إغلاق</button>
+
+<h2>إنشاء حساب</h2>
+
+<label>الاسم</label>
+<input id="regName">
+
+<label>البريد الإلكتروني</label>
+<input id="regEmail" type="email">
+
+<label>رقم الهاتف</label>
+<input id="regPhone">
+
+<label>كلمة المرور</label>
+<input id="regPassword" type="password">
+
+<label>نوع الحساب</label>
+
+<select id="regRole">
+<option value="CUSTOMER">مشتري</option>
+<option value="SELLER">بائع</option>
+</select>
+
+<button onclick="register()">إنشاء الحساب</button>
+
+<div id="registerMessage"></div>
+
+</div>
+
+</div>
+
+
+<!-- LOGIN -->
+
+<div id="loginModal" class="modal">
+
+<div class="panel">
+
+<button class="btn-red" onclick="closeAll()">إغلاق</button>
+
+<h2>تسجيل الدخول</h2>
+
+<label>البريد الإلكتروني</label>
+<input id="loginEmail" type="email">
+
+<label>كلمة المرور</label>
+<input id="loginPassword" type="password">
+
+<button onclick="login()">دخول</button>
+
+<div id="loginMessage"></div>
+
+</div>
+
+</div>
+
+
+<!-- CART -->
+
+<div id="cartModal" class="modal">
+
+<div class="panel">
+
+<button class="btn-red" onclick="closeAll()">إغلاق</button>
+
+<h2>🛒 سلة المشتريات</h2>
+
+<div id="cartItems"></div>
+
+<div class="total">
+الإجمالي:
+<span id="cartTotal">0</span> د.ت
+</div>
+
+<button class="btn-green" onclick="checkout()">
+إتمام الطلب
+</button>
+
+<div id="checkoutArea"></div>
+
+</div>
+
+</div>
+
+
+<!-- SELLER -->
+
+<div id="sellerModal" class="modal">
+
+<div class="panel">
+
+<button class="btn-red" onclick="closeAll()">إغلاق</button>
+
+<h2>🏪 لوحة البائع</h2>
+
+<div id="sellerStatus"></div>
+
+<div id="sellerForm">
+
+<h3>إضافة منتج</h3>
+
+<input id="pname" placeholder="اسم المنتج">
+
+<textarea id="pdescription" placeholder="وصف المنتج"></textarea>
+
+<input id="pprice" type="number" placeholder="السعر بالدينار">
+
+<input id="pstock" type="number" placeholder="الكمية">
+
+<input id="pimage" placeholder="رابط صورة المنتج">
+
+<input id="pcategory" placeholder="التصنيف">
+
+<button onclick="addProduct()">
+إضافة المنتج
+</button>
+
+<div id="sellerMessage"></div>
+
+</div>
+
+<hr>
+
+<h3>📦 طلبات العملاء</h3>
+
+<div id="sellerOrders">
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+let currentUser =
+  JSON.parse(localStorage.getItem('voltix_user') || 'null');
+
+let token =
+  localStorage.getItem('voltix_token') || '';
+
+let cart =
+  JSON.parse(localStorage.getItem('voltix_cart') || '[]');
+
+
+function saveCart(){
+
+  localStorage.setItem(
+    'voltix_cart',
+    JSON.stringify(cart)
+  );
+
+  updateCartCount();
+
+}
+
+
+function updateCartCount(){
+
+  document.getElementById('cartCount').textContent =
+    cart.reduce((sum,item)=>sum + item.quantity,0);
+
+}
+
+
+function closeAll(){
+
+  document.querySelectorAll('.modal')
+    .forEach(x=>x.classList.remove('active'));
+
+}
+
+
+function openModal(id){
+
+  closeAll();
+
+  document.getElementById(id)
+    .classList.add('active');
+
+}
+
+
+function openRegister(){
+
+  openModal('registerModal');
+
+}
+
+
+function openLogin(){
+
+  openModal('loginModal');
+
+}
+
+
+function openAccount(){
+
+  openModal('accountModal');
+
+  showAccount();
+
+}
+
+
+function openCart(){
+
+  openModal('cartModal');
+
+  renderCart();
+
+}
+
+
+async function register(){
+
+  const data = {
+
+    name:document.getElementById('regName').value.trim(),
+
+    email:document.getElementById('regEmail').value.trim(),
+
+    phone:document.getElementById('regPhone').value.trim(),
+
+    password:document.getElementById('regPassword').value,
+
+    role:document.getElementById('regRole').value
+
+  };
+
+
+  try{
+
+    const response =
+      await fetch('/register',{
+        method:'POST',
+
+        headers:{
+          'Content-Type':'application/json'
+        },
+
+        body:JSON.stringify(data)
+
+      });
+
+
+    const result =
+      await response.json();
+
+
+    document.getElementById(
+      'registerMessage'
+    ).innerHTML =
+      `<div class="message">${result.message}</div>`;
+
+
+    if(result.success){
+
+      currentUser = result.user;
+
+      alert('تم إنشاء الحساب بنجاح');
+
+      closeAll();
+
+      openAccount();
+
+    }
+
+  }catch(error){
+
+    document.getElementById(
+      'registerMessage'
+    ).innerHTML =
+      '<div class="message">تعذر الاتصال بالخادم.</div>';
+
+  }
+
+}
+
+
+async function login(){
+
+  const email =
+    document.getElementById('loginEmail').value.trim();
+
+  const password =
+    document.getElementById('loginPassword').value;
+
+
+  try{
+
+    const response =
+      await fetch('/login',{
+        method:'POST',
+
+        headers:{
+          'Content-Type':'application/json'
+        },
+
+        body:JSON.stringify({
+          email,
+          password
+        })
+
+      });
+
+
+    const data =
+      await response.json();
+
+
+    document.getElementById(
+      'loginMessage'
+    ).innerHTML =
+      `<div class="message">${data.message}</div>`;
+
+
+    if(!data.success){
+
+      return;
+
+    }
+
+
+    currentUser = data.user;
+
+    token = data.token;
+
+
+    localStorage.setItem(
+      'voltix_user',
+      JSON.stringify(currentUser)
+    );
+
+
+    localStorage.setItem(
+      'voltix_token',
+      token
+    );
+
+
+    alert('تم تسجيل الدخول بنجاح');
+
+    closeAll();
+
+    openAccount();
+
+
+  }catch(error){
+
+    alert('تعذر الاتصال بالخادم');
+
+  }
+
+}
+
+
+function showAccount(){
+
+  const status =
+    document.getElementById('accountStatus');
+
+  const actions =
+    document.getElementById('accountActions');
+
+
+  if(!currentUser){
+
+    status.innerHTML =
+      '<div class="message">أنت غير مسجل الدخول.</div>';
+
+    actions.innerHTML = `
+
+      <button onclick="openRegister()">
+        إنشاء حساب
+      </button>
+
+      <button class="btn-dark" onclick="openLogin()">
+        تسجيل الدخول
+      </button>
+
+    `;
+
+    return;
+
+  }
+
+
+  status.innerHTML = `
+
+    <div class="message">
+
+      <b>مرحباً ${currentUser.name}</b><br>
+
+      البريد: ${currentUser.email}<br>
+
+      نوع الحساب:
+      ${currentUser.role === 'SELLER' ? 'بائع' : 'مشتري'}
+
+    </div>
+
+  `;
+
+
+  actions.innerHTML = `
+
+    <button onclick="myOrders()">
+      📦 طلباتي
+    </button>
+
+    <button class="btn-red" onclick="logout()">
+      تسجيل الخروج
+    </button>
+
+    <div id="myOrders"></div>
+
+  `;
+
+}
+
+
+async function logout(){
+
+  try{
+
+    await fetch('/logout',{
+      method:'POST',
+
+      headers:{
+        'Authorization':'Bearer ' + token
+      }
+
+    });
+
+  }catch(e){}
+
+
+  localStorage.removeItem('voltix_user');
+
+  localStorage.removeItem('voltix_token');
+
+  currentUser = null;
+
+  token = '';
+
+  closeAll();
+
+  alert('تم تسجيل الخروج');
+
+}
+
+
+async function loadProducts(){
+
+  try{
+
+    const response =
+      await fetch('/products');
+
+    const products =
+      await response.json();
+
+
+    const container =
+      document.getElementById('products');
+
+
+    if(!products.length){
+
+      container.innerHTML =
+        '<div class="message">لا توجد منتجات متاحة حاليًا.</div>';
+
+      return;
+
+    }
+
+
+    container.innerHTML =
+      products.map(product => `
+
+        <div class="product">
+
+          ${
+            product.image_url
+            ?
+            `<img src="${product.image_url}">`
+            :
+            `<div style="
+              height:180px;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              background:#eee;
+              border-radius:10px;
+              font-size:50px">
+              📦
+            </div>`
+          }
+
+          <h3>${product.name}</h3>
+
+          <p>${product.description || ''}</p>
+
+          <div class="price">
+            ${product.price} د.ت
+          </div>
+
+          <p>
+            المتوفر: ${product.stock}
+          </p>
+
+          <button onclick='addToCart(${JSON.stringify(product)})'>
+            🛒 أضف إلى السلة
+          </button>
+
+        </div>
+
+      `).join('');
+
+
+  }catch(error){
+
+    document.getElementById('products').innerHTML =
+      '<div class="message">تعذر تحميل المنتجات.</div>';
+
+  }
+
+}
+
+
+function addToCart(product){
+
+  const existing =
+    cart.find(x=>x.productId === product.id);
+
+
+  if(existing){
+
+    if(existing.quantity < product.stock){
+
+      existing.quantity++;
+
+    }
+
+  }else{
+
+    cart.push({
+
+      productId:product.id,
+
+      name:product.name,
+
+      price:Number(product.price),
+
+      stock:Number(product.stock),
+
+      quantity:1
+
+    });
+
+  }
+
+
+  saveCart();
+
+  alert('تمت إضافة المنتج إلى السلة');
+
+}
+
+
+function renderCart(){
+
+  const container =
+    document.getElementById('cartItems');
+
+  const total =
+    document.getElementById('cartTotal');
+
+
+  if(!cart.length){
+
+    container.innerHTML =
+      '<div class="message">السلة فارغة.</div>';
+
+    total.textContent='0';
+
+    return;
+
+  }
+
+
+  container.innerHTML =
+    cart.map((item,index)=>`
+
+      <div class="cart-item">
+
+        <div>
+
+          <b>${item.name}</b><br>
+
+          ${item.price} د.ت × ${item.quantity}
+
+        </div>
+
+        <div>
+
+          <button
+            onclick="removeCart(${index})"
+            class="btn-red">
+            حذف
+          </button>
+
+        </div>
+
+      </div>
+
+    `).join('');
+
+
+  const sum =
+    cart.reduce(
+      (x,item)=>
+        x + item.price * item.quantity,
+      0
+    );
+
+
+  total.textContent =
+    sum.toFixed(2);
+
+}
+
+
+function removeCart(index){
+
+  cart.splice(index,1);
+
+  saveCart();
+
+  renderCart();
+
+}
+
+
+async function checkout(){
+
+  if(!currentUser){
+
+    alert('يجب تسجيل الدخول أولاً');
+
+    closeAll();
+
+    openLogin();
+
+    return;
+
+  }
+
+
+  if(!cart.length){
+
+    alert('السلة فارغة');
+
+    return;
+
+  }
+
+
+  const area =
+    document.getElementById('checkoutArea');
+
+
+  area.innerHTML = `
+
+    <h3>بيانات التوصيل</h3>
+
+    <input id="addressName"
+      placeholder="الاسم الكامل">
+
+    <input id="addressPhone"
+      placeholder="رقم الهاتف">
+
+    <input id="addressCity"
+      placeholder="المدينة">
+
+    <textarea id="addressText"
+      placeholder="العنوان بالتفصيل"></textarea>
+
+    <input id="addressPostal"
+      placeholder="الرمز البريدي">
+
+    <button class="btn-green"
+      onclick="sendOrder()">
+      تأكيد الطلب والدفع عند الاستلام
+    </button>
+
+    <div id="orderMessage"></div>
+
+  `;
+
+}
+
+
+async function sendOrder(){
+
+  const items =
+    cart.map(x=>({
+
+      productId:x.productId,
+
+      quantity:x.quantity
+
+    }));
+
+
+  const address = {
+
+    fullName:
+      document.getElementById('addressName').value.trim(),
+
+    phone:
+      document.getElementById('addressPhone').value.trim(),
+
+    city:
+      document.getElementById('addressCity').value.trim(),
+
+    address:
+      document.getElementById('addressText').value.trim(),
+
+    postalCode:
+      document.getElementById('addressPostal').value.trim()
+
+  };
+
+
+  try{
+
+    const response =
+      await fetch('/orders',{
+        method:'POST',
+
+        headers:{
+
+          'Content-Type':'application/json',
+
+          'Authorization':'Bearer ' + token
+
+        },
+
+        body:JSON.stringify({
+          items,
+          address
+        })
+
+      });
+
+
+    const result =
+      await response.json();
+
+
+    document.getElementById(
+      'orderMessage'
+    ).innerHTML =
+      `<div class="message">${result.message}</div>`;
+
+
+    if(result.success){
+
+      cart=[];
+
+      saveCart();
+
+      renderCart();
+
+      alert(
+        'تم إنشاء الطلب رقم ' +
+        result.order.id
+      );
+
+    }
+
+
+  }catch(error){
+
+    document.getElementById(
+      'orderMessage'
+    ).innerHTML =
+      '<div class="message">حدث خطأ في الاتصال بالخادم.</div>';
+
+  }
+
+}
+
+
+async function myOrders(){
+
+  const box =
+    document.getElementById('myOrders');
+
+
+  try{
+
+    const response =
+      await fetch('/orders/my',{
+        headers:{
+          'Authorization':'Bearer ' + token
+        }
+      });
+
+
+    const data =
+      await response.json();
+
+
+    if(!data.success){
+
+      box.innerHTML =
+        `<div class="message">${data.message}</div>`;
+
+      return;
+
+    }
+
+
+    if(!data.orders.length){
+
+      box.innerHTML =
+        '<div class="message">لا توجد طلبات.</div>';
+
+      return;
+
+    }
+
+
+    box.innerHTML =
+      data.orders.map(order=>`
+
+        <div class="order">
+
+          <b>طلب #${order.id}</b><br>
+
+          المبلغ:
+          ${order.total} د.ت<br>
+
+          الحالة:
+          ${order.status}<br>
+
+          الدفع:
+          ${order.payment_status || 'PENDING'}
+
+        </div>
+
+      `).join('');
+
+
+  }catch(error){
+
+    box.innerHTML =
+      '<div class="message">تعذر تحميل الطلبات.</div>';
+
+  }
+
+}
+
+
+function openSeller(){
+
+  if(!currentUser){
+
+    alert('يجب تسجيل الدخول أولاً');
+
+    openLogin();
+
+    return;
+
+  }
+
+
+  if(currentUser.role !== 'SELLER'){
+
+    alert('هذه الصفحة مخصصة للبائعين فقط');
+
+    return;
+
+  }
+
+
+  openModal('sellerModal');
+
+  loadSellerOrders();
+
+}
+
+
+async function addProduct(){
+
+  const data = {
+
+    name:
+      document.getElementById('pname').value.trim(),
+
+    description:
+      document.getElementById('pdescription').value.trim(),
+
+    price:
+      Number(document.getElementById('pprice').value),
+
+    stock:
+      Number(document.getElementById('pstock').value),
+
+    imageUrl:
+      document.getElementById('pimage').value.trim(),
+
+    category:
+      document.getElementById('pcategory').value.trim()
+
+  };
+
+
+  try{
+
+    const response =
+      await fetch('/seller/products',{
+        method:'POST',
+
+        headers:{
+
+          'Content-Type':'application/json',
+
+          'Authorization':'Bearer ' + token
+
+        },
+
+        body:JSON.stringify(data)
+
+      });
+
+
+    const result =
+      await response.json();
+
+
+    document.getElementById(
+      'sellerMessage'
+    ).innerHTML =
+      `<div class="message">${result.message}</div>`;
+
+
+    if(result.success){
+
+      document.getElementById('pname').value='';
+
+      document.getElementById('pdescription').value='';
+
+      document.getElementById('pprice').value='';
+
+      document.getElementById('pstock').value='';
+
+      document.getElementById('pimage').value='';
+
+      document.getElementById('pcategory').value='';
+
+      loadProducts();
+
+    }
+
+
+  }catch(error){
+
+    document.getElementById(
+      'sellerMessage'
+    ).innerHTML =
+      '<div class="message">حدث خطأ في الاتصال بالخادم.</div>';
+
+  }
+
+}
+
+
+async function loadSellerOrders(){
+
+  const box =
+    document.getElementById('sellerOrders');
+
+
+  try{
+
+    const response =
+      await fetch('/seller/orders',{
+        headers:{
+          'Authorization':'Bearer ' + token
+        }
+      });
+
+
+    const data =
+      await response.json();
+
+
+    if(!data.success){
+
+      box.innerHTML =
+        `<div class="message">${data.message}</div>`;
+
+      return;
+
+    }
+
+
+    if(!data.orders.length){
+
+      box.innerHTML =
+        '<div class="message">لا توجد طلبات حتى الآن.</div>';
+
+      return;
+
+    }
+
+
+    box.innerHTML =
+      data.orders.map(order=>`
+
+        <div class="order">
+
+          <b>طلب #${order.id}</b><br>
+
+          العميل:
+          ${order.customer_name}<br>
+
+          الهاتف:
+          ${order.customer_phone || ''}<br>
+
+          المجموع:
+          ${order.total} د.ت<br>
+
+          الحالة:
+          ${order.status}
+
+        </div>
+
+      `).join('');
+
+
+  }catch(error){
+
+    box.innerHTML =
+      '<div class="message">تعذر تحميل الطلبات.</div>';
+
+  }
+
+}
+
+
+function showHome(){
+
+  closeAll();
+
+  window.scrollTo({
+    top:0,
+    behavior:'smooth'
+  });
+
+}
+
+
+updateCartCount();
+
+loadProducts();
+
+if(currentUser){
+
+  fetch('/me',{
+    headers:{
+      'Authorization':'Bearer ' + token
+    }
+  }).catch(()=>{});
+
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>VolTix - تسوق بفخامة</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Tahoma, sans-serif;
+      background: #080808;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* HEADER */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0b0b0b;
+      border-bottom: 1px solid #252525;
+      padding: 14px 18px;
+    }
+
+    .header-content {
+      max-width: 1200px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .logo {
+      font-size: 32px;
+      font-weight: bold;
+      color: #e4b936;
+      white-space: nowrap;
+    }
+
+    .search {
+      flex: 1;
+      background: #171717;
+      border: 1px solid #303030;
+      border-radius: 30px;
+      padding: 14px 20px;
+      color: white;
+      outline: none;
+      font-size: 15px;
+    }
+
+    .search:focus {
+      border-color: #d9ae32;
+    }
+
+    .cart-button {
+      position: relative;
+      background: #e0b631;
+      border: none;
+      color: #111;
+      border-radius: 14px;
+      min-width: 65px;
+      height: 55px;
+      font-size: 25px;
+      font-weight: bold;
+    }
+
+    .cart-count {
+      position: absolute;
+      top: -7px;
+      left: -7px;
+      background: #fff;
+      color: #111;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    /* HERO */
+    .hero {
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 55px 30px;
+      border: 1px solid #292929;
+      border-radius: 35px;
+      background: linear-gradient(145deg, #151515, #0b0b0b);
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: clamp(38px, 8vw, 70px);
+      margin-bottom: 20px;
+    }
+
+    .gold {
+      color: #e0b631;
+    }
+
+    .hero p {
+      color: #aaa;
+      font-size: 18px;
+      margin-bottom: 30px;
+    }
+
+    .shop-button {
+      background: #dfb531;
+      color: #111;
+      border: none;
+      padding: 16px 35px;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    /* CATEGORIES */
+    .section {
+      max-width: 1100px;
+      margin: 45px auto;
+      padding: 0 18px;
+    }
+
+    .section-title {
+      font-size: 32px;
+      margin-bottom: 25px;
+    }
+
+    .categories {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+    }
+
+    .category {
+      background: #121212;
+      border: 1px solid #292929;
+      border-radius: 18px;
+      padding: 25px 10px;
+      text-align: center;
+      transition: .2s;
+    }
+
+    .category:hover {
+      border-color: #dcb235;
+      transform: translateY(-3px);
+    }
+
+    .category-icon {
+      font-size: 38px;
+      margin-bottom: 12px;
+    }
+
+    .category-name {
+      font-size: 17px;
+    }
+
+    /* PRODUCTS */
+    .products {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .product {
+      background: #131313;
+      border: 1px solid #292929;
+      border-radius: 20px;
+      overflow: hidden;
+      transition: .2s;
+    }
+
+    .product:hover {
+      transform: translateY(-4px);
+      border-color: #dcb235;
+    }
+
+    .product-image {
+      height: 190px;
+      background: #1c1c1c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 70px;
+    }
+
+    .product-info {
+      padding: 17px;
+    }
+
+    .product-name {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .product-price {
+      color: #e0b631;
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+
+    .add-button {
+      width: 100%;
+      border: none;
+      background: #dfb531;
+      color: #111;
+      padding: 12px;
+      border-radius: 11px;
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .add-button:active {
+      transform: scale(.97);
+    }
+
+    /* CART */
+    .cart-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.75);
+      z-index: 200;
+    }
+
+    .cart-overlay.active {
+      display: block;
+    }
+
+    .cart {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: min(430px, 100%);
+      height: 100%;
+      background: #101010;
+      border-right: 1px solid #333;
+      padding: 22px;
+      overflow-y: auto;
+      animation: slideIn .25s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(-100%);
+      }
+      to {
+        transform: translateX(0);
+      }
+    }
+
+    .cart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #292929;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+    }
+
+    .cart-header h2 {
+      font-size: 25px;
+    }
+
+    .close-cart {
+      background: #242424;
+      color: white;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      font-size: 20px;
+    }
+
+    .cart-item {
+      display: flex;
+      gap: 12px;
+      background: #171717;
+      border: 1px solid #292929;
+      padding: 13px;
+      border-radius: 15px;
+      margin-bottom: 12px;
+    }
+
+    .cart-item-icon {
+      width: 60px;
+      height: 60px;
+      background: #222;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .cart-item-info {
+      flex: 1;
+    }
+
+    .cart-item-name {
+      margin-bottom: 6px;
+    }
+
+    .cart-item-price {
+      color: #dfb531;
+      font-weight: bold;
+    }
+
+    .quantity {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 9px;
+    }
+
+    .quantity button {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 7px;
+      background: #dfb531;
+      color: #111;
+      font-weight: bold;
+    }
+
+    .remove {
+      background: transparent !important;
+      color: #ff6464 !important;
+      border: 1px solid #4a2525 !important;
+    }
+
+    .cart-empty {
+      text-align: center;
+      color: #888;
+      padding: 60px 10px;
+    }
+
+    .cart-footer {
+      border-top: 1px solid #292929;
+      padding-top: 18px;
+      margin-top: 20px;
+    }
+
+    .total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 22px;
+      font-weight: bold;
+      margin-bottom: 18px;
+    }
+
+    .total-price {
+      color: #dfb531;
+    }
+
+    .checkout {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: #dfb531;
+      color: #111;
+      font-size: 17px;
+      font-weight: bold;
+    }
+
+    /* MOBILE */
+    @media (max-width: 800px) {
+      .header-content {
+        flex-wrap: wrap;
+      }
+
+      .logo {
+        order: 1;
+      }
+
+      .cart-button {
+        order: 2;
+      }
+
+      .search {
+        order: 3;
+        flex-basis: 100%;
+      }
+
+      .categories {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .products {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .product-image {
+        height: 150px;
+      }
+    }
+
+    @media (max-width: 450px) {
+      .hero {
+        margin: 20px 12px;
+        padding: 40px 18px;
+      }
+
+      .products {
+        gap: 10px;
+      }
+
+      .product-info {
+        padding: 12px;
+      }
+
+      .product-name {
+        font-size: 15px;
+      }
+
+      .product-price {
+        font-size: 17px;
+      }
+
+      .section-title {
+        font-size: 27px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-content">
+
+      <div class="logo">VolTix</div>
+
+      <input
+        id="searchInput"
+        class="search"
+        type="text"
+        placeholder="ابحث عن منتج..."
+      >
+
+      <button class="cart-button" onclick="openCart()">
+        🛒
+        <span id="cartCount" class="cart-count">0</span>
+      </button>
+
+    </div>
+  </header>
+
+
+  <!-- HERO -->
+  <section class="hero">
+
+    <h1>
+      تسوق <span class="gold">بفخامة</span>
+    </h1>
+
+    <p>
+      مرحبًا بك في VolTix
+      <br>
+      اكتشف منتجات مميزة بأسعار تنافسية داخل تونس.
+    </p>
+
+    <button class="shop-button" onclick="scrollToProducts()">
+      ابدأ التسوق
+    </button>
+
+  </section>
+
+
+  <!-- CATEGORIES -->
+  <section class="section">
+
+    <h2 class="section-title">التصنيفات</h2>
+
+    <div class="categories">
+
+      <div class="category">
+        <div class="category-icon">📱</div>
+        <div class="category-name">إلكترونيات</div>
+      </div>
+
+      <div class="category">
+        <div class="category-icon">👟</div>
+        <div class="category-name">أزياء</div>
+      </div>
+
+      <div class="category">
+        <div class="category-icon">🏠</div>
+        <div class="category-name">المنزل</div>
+      </div>
+
+      <div class="category">
+        <div class="category-icon">🎮</div>
+        <div class="category-name">ألعاب</div>
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- PRODUCTS -->
+  <section id="productsSection" class="section">
+
+    <h2 class="section-title">
+      منتجات <span class="gold">VolTix</span>
+    </h2>
+
+    <div id="products" class="products"></div>
+
+  </section>
+
+
+  <!-- CART -->
+  <div id="cartOverlay" class="cart-overlay" onclick="closeCartOutside(event)">
+
+    <aside class="cart">
+
+      <div class="cart-header">
+
+        <h2>🛒 سلة التسوق</h2>
+
+        <button class="close-cart" onclick="closeCart()">
+          ✕
+        </button>
+
+      </div>
+
+      <div id="cartItems"></div>
+
+      <div id="cartFooter" class="cart-footer">
+
+        <div class="total">
+          <span>المجموع</span>
+          <span id="totalPrice" class="total-price">0 د.ت</span>
+        </div>
+
+        <button class="checkout" onclick="checkout()">
+          متابعة الطلب
+        </button>
+
+      </div>
+
+    </aside>
+
+  </div>
+
+
+  <script>
+
+    /*
+      ==========================================
+      منتجات VolTix التجريبية
+      ==========================================
+    */
+
+    const products = [
+      {
+        id: 1,
+        name: "سماعات لاسلكية",
+        price: 59,
+        icon: "🎧"
+      },
+      {
+        id: 2,
+        name: "ساعة ذكية",
+        price: 129,
+        icon: "⌚"
+      },
+      {
+        id: 3,
+        name: "هاتف ذكي",
+        price: 899,
+        icon: "📱"
+      },
+      {
+        id: 4,
+        name: "حذاء رياضي",
+        price: 149,
+        icon: "👟"
+      },
+      {
+        id: 5,
+        name: "لوحة مفاتيح",
+        price: 79,
+        icon: "⌨️"
+      },
+      {
+        id: 6,
+        name: "ماوس لاسلكي",
+        price: 45,
+        icon: "🖱️"
+      },
+      {
+        id: 7,
+        name: "كاميرا",
+        price: 299,
+        icon: "📷"
+      },
+      {
+        id: 8,
+        name: "مصباح ذكي",
+        price: 69,
+        icon: "💡"
+      }
+    ];
+
+
+    /*
+      ==========================================
+      تحميل السلة
+      ==========================================
+    */
+
+    let cart = JSON.parse(
+      localStorage.getItem("voltix_cart")
+    ) || [];
+
+
+    /*
+      ==========================================
+      عرض المنتجات
+      ==========================================
+    */
+
+    function renderProducts(list = products) {
+
+      const container = document.getElementById("products");
+
+      if (list.length === 0) {
+
+        container.innerHTML = `
+          <div style="
+            grid-column:1/-1;
+            text-align:center;
+            color:#888;
+            padding:40px;
+          ">
+            لا توجد منتجات مطابقة للبحث.
+          </div>
+        `;
+
+        return;
+      }
+
+      container.innerHTML = list.map(product => `
+
+        <div class="product">
+
+          <div class="product-image">
+            ${product.icon}
+          </div>
+
+          <div class="product-info">
+
+            <div class="product-name">
+              ${product.name}
+            </div>
+
+            <div class="product-price">
+              ${product.price} د.ت
+            </div>
+
+            <button
+              class="add-button"
+              onclick="addToCart(${product.id})"
+            >
+              🛒 أضف إلى السلة
+            </button>
+
+          </div>
+
+        </div>
+
+      `).join("");
+    }
+
+
+    /*
+      ==========================================
+      إضافة منتج إلى السلة
+      ==========================================
+    */
+
+    function addToCart(productId) {
+
+      const product = products.find(
+        p => p.id === productId
+      );
+
+      if (!product) return;
+
+      const existing = cart.find(
+        item => item.id === productId
+      );
+
+      if (existing) {
+
+        existing.quantity++;
+
+      } else {
+
+        cart.push({
+          ...product,
+          quantity: 1
+        });
+
+      }
+
+      saveCart();
+
+      openCart();
+
+    }
+
+
+    /*
+      ==========================================
+      حفظ السلة
+      ==========================================
+    */
+
+    function saveCart() {
+
+      localStorage.setItem(
+        "voltix_cart",
+        JSON.stringify(cart)
+      );
+
+      renderCart();
+
+      updateCartCount();
+
+    }
+
+
+    /*
+      ==========================================
+      عدد المنتجات في السلة
+      ==========================================
+    */
+
+    function updateCartCount() {
+
+      const count = cart.reduce(
+        (sum, item) => sum + item.quantity,
+        0
+      );
+
+      document.getElementById(
+        "cartCount"
+      ).textContent = count;
+
+    }
+
+
+    /*
+      ==========================================
+      عرض السلة
+      ==========================================
+    */
+
+    function renderCart() {
+
+      const container =
+        document.getElementById("cartItems");
+
+      const footer =
+        document.getElementById("cartFooter");
+
+      if (cart.length === 0) {
+
+        container.innerHTML = `
+          <div class="cart-empty">
+            <div style="font-size:55px;">🛒</div>
+            <p>السلة فارغة</p>
+            <br>
+            <small>
+              أضف بعض المنتجات للبدء.
+            </small>
+          </div>
+        `;
+
+        footer.style.display = "none";
+
+        return;
+      }
+
+      footer.style.display = "block";
+
+      container.innerHTML = cart.map(item => `
+
+        <div class="cart-item">
+
+          <div class="cart-item-icon">
+            ${item.icon}
+          </div>
+
+          <div class="cart-item-info">
+
+            <div class="cart-item-name">
+              ${item.name}
+            </div>
+
+            <div class="cart-item-price">
+              ${item.price} د.ت
+            </div>
+
+            <div class="quantity">
+
+              <button
+                onclick="changeQuantity(${item.id}, 1)"
+              >
+                +
+              </button>
+
+              <span>
+                ${item.quantity}
+              </span>
+
+              <button
+                onclick="changeQuantity(${item.id}, -1)"
+              >
+                −
+              </button>
+
+              <button
+                class="remove"
+                onclick="removeFromCart(${item.id})"
+              >
+                🗑
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      `).join("");
+
+      calculateTotal();
+
+    }
+
+
+    /*
+      ==========================================
+      تغيير الكمية
+      ==========================================
+    */
+
+    function changeQuantity(productId, amount) {
+
+      const item = cart.find(
+        item => item.id === productId
+      );
+
+      if (!item) return;
+
+      item.quantity += amount;
+
+      if (item.quantity <= 0) {
+
+        cart = cart.filter(
+          item => item.id !== productId
+        );
+
+      }
+
+      saveCart();
+
+    }
+
+
+    /*
+      ==========================================
+      حذف المنتج
+      ==========================================
+    */
+
+    function removeFromCart(productId) {
+
+      cart = cart.filter(
+        item => item.id !== productId
+      );
+
+      saveCart();
+
+    }
+
+
+    /*
+      ==========================================
+      حساب المجموع
+      ==========================================
+    */
+
+    function calculateTotal() {
+
+      const total = cart.reduce(
+        (sum, item) =>
+          sum + item.price * item.quantity,
+        0
+      );
+
+      document.getElementById(
+        "totalPrice"
+      ).textContent = total + " د.ت";
+
+    }
+
+
+    /*
+      ==========================================
+      فتح السلة
+      ==========================================
+    */
+
+    function openCart() {
+
+      document
+        .getElementById("cartOverlay")
+        .classList.add("active");
+
+      renderCart();
+
+    }
+
+
+    /*
+      ==========================================
+      إغلاق السلة
+      ==========================================
+    */
+
+    function closeCart() {
+
+      document
+        .getElementById("cartOverlay")
+        .classList.remove("active");
+
+    }
+
+
+    function closeCartOutside(event) {
+
+      if (
+        event.target.id === "cartOverlay"
+      ) {
+        closeCart();
+      }
+
+    }
+
+
+    /*
+      ==========================================
+      البحث
+      ==========================================
+    */
+
+    document
+      .getElementById("searchInput")
+      .addEventListener("input", function() {
+
+        const value =
+          this.value.trim().toLowerCase();
+
+        const filtered = products.filter(
+          product =>
+            product.name
+              .toLowerCase()
+              .includes(value)
+        );
+
+        renderProducts(filtered);
+
+      });
+
+
+    /*
+      ==========================================
+      زر ابدأ التسوق
+      ==========================================
+    */
+
+    function scrollToProducts() {
+
+      document
+        .getElementById("productsSection")
+        .scrollIntoView({
+          behavior: "smooth"
+        });
+
+    }
+
+
+    /*
+      ==========================================
+      إتمام الطلب - مؤقتًا
+      ==========================================
+    */
+
+    function checkout() {
+
+      if (cart.length === 0) {
+
+        alert("السلة فارغة.");
+
+        return;
+
+      }
+
+      alert(
+        "تم تجهيز السلة بنجاح.\n\n" +
+        "في المرحلة القادمة سنبني صفحة إتمام الطلب."
+      );
+
+    }
+
+
+    /*
+      ==========================================
+      تشغيل الموقع
+      ==========================================
+    */
+
+    renderProducts();
+    renderCart();
+    updateCartCount();
+
+  </script>
+
+</body>
+</html>

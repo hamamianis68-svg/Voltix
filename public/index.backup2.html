@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VolTix Marketplace</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#090909;
+  color:white;
+}
+header{
+  position:sticky;
+  top:0;
+  z-index:10;
+  background:#0d0d0d;
+  border-bottom:1px solid #292929;
+  padding:14px 20px;
+}
+.nav{
+  max-width:1100px;
+  margin:auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.logo{
+  font-size:30px;
+  font-weight:bold;
+  color:#e8b92e;
+}
+.nav button{
+  border:0;
+  border-radius:12px;
+  padding:10px 14px;
+  background:#e8b92e;
+  color:#111;
+  font-weight:bold;
+}
+.search{
+  max-width:1100px;
+  margin:18px auto 0;
+}
+.search input{
+  width:100%;
+  padding:17px;
+  border-radius:30px;
+  border:1px solid #333;
+  background:#181818;
+  color:white;
+  font-size:16px;
+}
+.container{
+  max-width:1100px;
+  margin:auto;
+  padding:25px 18px;
+}
+.hero{
+  background:linear-gradient(145deg,#171717,#0d0d0d);
+  border:1px solid #303030;
+  border-radius:30px;
+  padding:45px 25px;
+  text-align:center;
+}
+.hero h1{
+  font-size:42px;
+  margin:10px 0;
+}
+.gold{color:#e8b92e}
+.hero p{
+  color:#bbb;
+  font-size:18px;
+}
+.btn{
+  border:0;
+  background:#e8b92e;
+  color:#111;
+  padding:15px 24px;
+  border-radius:14px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.section-title{
+  margin-top:40px;
+  font-size:28px;
+}
+.categories{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+}
+.category{
+  background:#151515;
+  border:1px solid #292929;
+  border-radius:18px;
+  padding:25px;
+  text-align:center;
+  cursor:pointer;
+}
+.products{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:15px;
+}
+.product{
+  background:#151515;
+  border:1px solid #292929;
+  border-radius:20px;
+  padding:15px;
+}
+.product img{
+  width:100%;
+  height:170px;
+  object-fit:cover;
+  border-radius:14px;
+  background:#222;
+}
+.product h3{margin-bottom:5px}
+.price{
+  color:#e8b92e;
+  font-size:20px;
+  font-weight:bold;
+}
+.product button{
+  width:100%;
+  margin-top:10px;
+}
+.panel{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.75);
+  z-index:50;
+  padding:20px;
+}
+.modal{
+  max-width:500px;
+  margin:50px auto;
+  background:#151515;
+  border:1px solid #333;
+  border-radius:22px;
+  padding:22px;
+}
+.modal input,.modal select,.modal textarea{
+  width:100%;
+  padding:13px;
+  margin:7px 0;
+  border-radius:10px;
+  border:1px solid #333;
+  background:#0c0c0c;
+  color:white;
+}
+.close{
+  float:left;
+  background:#333;
+  color:white;
+  border:0;
+  border-radius:8px;
+  padding:7px 12px;
+}
+.message{
+  padding:10px;
+  margin:10px 0;
+  border-radius:10px;
+  background:#222;
+}
+footer{
+  margin-top:50px;
+  padding:30px;
+  text-align:center;
+  color:#777;
+  border-top:1px solid #222;
+}
+@media(max-width:650px){
+  .categories{grid-template-columns:1fr 1fr}
+  .products{grid-template-columns:1fr 1fr}
+  .hero h1{font-size:32px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="nav">
+    <div class="logo">🛒 VolTix</div>
+
+    <div>
+      <button onclick="openPanel('account')">👤 الحساب</button>
+      <button onclick="openPanel('cart')">🛒 السلة <span id="cartCount">0</span></button>
+    </div>
+  </div>
+
+  <div class="search">
+    <input id="search" placeholder="ابحث عن منتج..." oninput="filterProducts()">
+  </div>
+</header>
+
+<main class="container">
+
+<section class="hero">
+  <h1>تسوّق <span class="gold">بفخامة</span></h1>
+  <p>VolTix — سوق إلكتروني يجمع المشترين والبائعين في مكان واحد.</p>
+  <button class="btn" onclick="scrollToProducts()">ابدأ التسوق</button>
+</section>
+
+<h2 class="section-title">التصنيفات</h2>
+
+<div class="categories">
+  <div class="category" onclick="categoryFilter('إلكترونيات')">📱<br>إلكترونيات</div>
+  <div class="category" onclick="categoryFilter('أزياء')">👟<br>أزياء</div>
+  <div class="category" onclick="categoryFilter('الكل')">🛍️<br>كل المنتجات</div>
+</div>
+
+<h2 class="section-title" id="productsTitle">المنتجات</h2>
+
+<div id="products" class="products">
+  <div class="message">جاري تحميل المنتجات...</div>
+</div>
+
+</main>
+
+<footer>
+  VolTix Marketplace © 2026
+</footer>
+
+<!-- الحساب -->
+<div id="account" class="panel">
+  <div class="modal">
+    <button class="close" onclick="closePanels()">✕</button>
+    <h2>حساب VolTix</h2>
+
+    <div id="accountStatus"></div>
+
+    <input id="name" placeholder="الاسم">
+    <input id="email" type="email" placeholder="البريد الإلكتروني">
+    <input id="password" type="password" placeholder="كلمة المرور">
+    <input id="phone" placeholder="رقم الهاتف">
+
+    <select id="role">
+      <option value="CUSTOMER">مشتري</option>
+      <option value="SELLER">بائع</option>
+    </select>
+
+    <button class="btn" onclick="register()">إنشاء حساب</button>
+    <button class="btn" style="margin-top:8px" onclick="login()">تسجيل الدخول</button>
+
+    <hr>
+
+    <button class="btn" onclick="openSeller()">🏪 لوحة البائع</button>
+  </div>
+</div>
+
+<!-- السلة -->
+<div id="cart" class="panel">
+  <div class="modal">
+    <button class="close" onclick="closePanels()">✕</button>
+    <h2>🛒 سلة المشتريات</h2>
+    <div id="cartItems"></div>
+    <h3 id="cartTotal">المجموع: 0 TND</h3>
+    <button class="btn" onclick="checkout()">إتمام الطلب</button>
+  </div>
+</div>
+
+<!-- البائع -->
+<div id="seller" class="panel">
+  <div class="modal">
+    <button class="close" onclick="closePanels()">✕</button>
+
+    <h2>🏪 إضافة منتج</h2>
+
+    <input id="pname" placeholder="اسم المنتج">
+    <textarea id="pdescription" placeholder="وصف المنتج"></textarea>
+    <input id="pprice" type="number" placeholder="السعر بالدينار">
+    <input id="pstock" type="number" placeholder="الكمية">
+    <input id="pimage" placeholder="رابط صورة المنتج">
+
+    <select id="pcategory">
+      <option value="إلكترونيات">إلكترونيات</option>
+      <option value="أزياء">أزياء</option>
+      <option value="أخرى">أخرى</option>
+    </select>
+
+    <button class="btn" onclick="addProduct()">إضافة المنتج</button>
+    <div id="sellerMessage"></div>
+  </div>
+</div>
+
+<script>
+
+let allProducts=[];
+let cart=JSON.parse(localStorage.getItem('voltix_cart')||'[]');
+let currentUser=JSON.parse(localStorage.getItem('voltix_user')||'null');
+
+function openPanel(id){
+  document.getElementById(id).style.display='block';
+
+  if(id==='cart') renderCart();
+
+  if(id==='account' && currentUser){
+    document.getElementById('accountStatus').innerHTML=
+      `<div class="message">مرحباً ${currentUser.name}<br>نوع الحساب: ${currentUser.role}</div>`;
+  }
+}
+
+function closePanels(){
+  document.querySelectorAll('.panel').forEach(x=>x.style.display='none');
+}
+
+function scrollToProducts(){
+  document.getElementById('productsTitle').scrollIntoView({behavior:'smooth'});
+}
+
+async function loadProducts(){
+
+  try{
+    const response=await fetch('/products');
+    allProducts=await response.json();
+
+    renderProducts(allProducts);
+
+  }catch(error){
+    document.getElementById('products').innerHTML=
+      '<div class="message">تعذر تحميل المنتجات.</div>';
+  }
+}
+
+function renderProducts(products){
+
+  const box=document.getElementById('products');
+
+  if(!products.length){
+    box.innerHTML='<div class="message">لا توجد منتجات حاليًا.</div>';
+    return;
+  }
+
+  box.innerHTML=products.map(p=>`
+
+    <div class="product">
+
+      <img src="${p.image_url || 'https://via.placeholder.com/500x300?text=VolTix'}">
+
+      <h3>${p.name}</h3>
+
+      <p>${p.description || ''}</p>
+
+      <div class="price">${p.price} TND</div>
+
+      <small>المتوفر: ${p.stock}</small>
+
+      <button class="btn" onclick="addToCart(${p.id})">
+        🛒 أضف للسلة
+      </button>
+
+    </div>
+
+  `).join('');
+}
+
+function addToCart(id){
+
+  const product=allProducts.find(p=>p.id==id);
+
+  if(!product)return;
+
+  const existing=cart.find(x=>x.id==id);
+
+  if(existing){
+    existing.quantity++;
+  }else{
+    cart.push({
+      id:product.id,
+      name:product.name,
+      price:Number(product.price),
+      quantity:1
+    });
+  }
+
+  localStorage.setItem('voltix_cart',JSON.stringify(cart));
+
+  updateCartCount();
+
+  alert('تمت إضافة المنتج إلى السلة');
+}
+
+function updateCartCount(){
+
+  document.getElementById('cartCount').textContent=
+    cart.reduce((sum,item)=>sum+item.quantity,0);
+}
+
+function renderCart(){
+
+  const box=document.getElementById('cartItems');
+
+  if(!cart.length){
+    box.innerHTML='<div class="message">السلة فارغة.</div>';
+    document.getElementById('cartTotal').textContent='المجموع: 0 TND';
+    return;
+  }
+
+  box.innerHTML=cart.map((item,index)=>`
+
+    <div class="message">
+
+      <b>${item.name}</b><br>
+
+      ${item.price} TND × ${item.quantity}
+
+      <button onclick="removeCart(${index})"
+      style="float:left;background:#333;color:white;border:0;padding:5px">
+      حذف
+      </button>
+
+    </div>
+
+  `).join('');
+
+  const total=cart.reduce(
+    (sum,item)=>sum+(item.price*item.quantity),0
+  );
+
+  document.getElementById('cartTotal').textContent=
+    'المجموع: '+total.toFixed(2)+' TND';
+}
+
+function removeCart(index){
+
+  cart.splice(index,1);
+
+  localStorage.setItem('voltix_cart',JSON.stringify(cart));
+
+  updateCartCount();
+  renderCart();
+}
+
+function filterProducts(){
+
+  const q=document.getElementById('search').value.toLowerCase();
+
+  renderProducts(
+    allProducts.filter(p=>
+      p.name.toLowerCase().includes(q)
+    )
+  );
+}
+
+function categoryFilter(category){
+
+  if(category==='الكل'){
+    renderProducts(allProducts);
+    return;
+  }
+
+  renderProducts(
+    allProducts.filter(p=>p.category===category)
+  );
+}
+
+async function register(){
+
+  const body={
+    name:document.getElementById('name').value,
+    email:document.getElementById('email').value,
+    password:document.getElementById('password').value,
+    phone:document.getElementById('phone').value,
+    role:document.getElementById('role').value
+  };
+
+  const response=await fetch('/register',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  });
+
+  const data=await response.json();
+
+  document.getElementById('accountStatus').innerHTML=
+    `<div class="message">${data.message}</div>`;
+}
+
+async function login(){
+
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  if(!email || !password){
+    alert('أدخل البريد الإلكتروني وكلمة المرور');
+    return;
+  }
+
+  try{
+
+    const response = await fetch('/login',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json'
+      },
+      body:JSON.stringify({
+        email,
+        password
+      })
+    });
+
+    const data = await response.json();
+
+    if(!data.success){
+      document.getElementById('accountStatus').innerHTML =
+        '<div class="message">' + data.message + '</div>';
+      return;
+    }
+
+    currentUser = data.user;
+
+    localStorage.setItem(
+      'voltix_user',
+      JSON.stringify(data.user)
+    );
+
+    localStorage.setItem(
+      'voltix_token',
+      data.token
+    );
+
+    document.getElementById('accountStatus').innerHTML =
+      '<div class="message">' +
+      '✅ تم تسجيل الدخول بنجاح<br>' +
+      'مرحباً ' + data.user.name + '<br>' +
+      'نوع الحساب: ' + data.user.role +
+      '</div>';
+
+  }catch(error){
+
+    alert('تعذر الاتصال بالخادم');
+
+  }
+}
+
+function openSeller(){
+
+  if(!currentUser){
+    alert('يجب تسجيل الدخول أولاً.');
+    openPanel('account');
+    return;
+  }
+
+  if(currentUser.role !== 'SELLER'){
+    alert('هذا الحساب حساب مشتري وليس بائعاً.');
+    return;
+  }
+
+  closePanels();
+  openPanel('seller');
+}
+
+async function addProduct(){
+
+  const token = localStorage.getItem('voltix_token');
+
+  if(!token){
+    alert('يجب تسجيل الدخول كبائع.');
+    openPanel('account');
+    return;
+  }
+
+  const data = {
+    name: document.getElementById('pname').value.trim(),
+    description: document.getElementById('pdescription').value.trim(),
+    price: Number(document.getElementById('pprice').value),
+    stock: Number(document.getElementById('pstock').value),
+    imageUrl: document.getElementById('pimage').value.trim(),
+    category: document.getElementById('pcategory').value
+  };
+
+  try{
+
+    const response = await fetch('/seller/products',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + token
+      },
+      body:JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    document.getElementById('sellerMessage').innerHTML =
+      '<div class="message">' + result.message + '</div>';
+
+    if(result.success){
+
+      document.getElementById('pname').value='';
+      document.getElementById('pdescription').value='';
+      document.getElementById('pprice').value='';
+      document.getElementById('pstock').value='';
+      document.getElementById('pimage').value='';
+
+      await loadProducts();
+    }
+
+  }catch(error){
+
+    document.getElementById('sellerMessage').innerHTML =
+      '<div class="message">حدث خطأ في الاتصال بالخادم.</div>';
+
+  }
+}
+
+function checkout(){
+
+  if(!cart.length){
+    alert('السلة فارغة.');
+    return;
+  }
+
+  if(!currentUser){
+    alert('يجب إنشاء حساب قبل إتمام الطلب.');
+    openPanel('account');
+    return;
+  }
+
+  alert('السلة جاهزة. سنربط إنشاء الطلب والدفع في الخطوة التالية.');
+}
+
+updateCartCount();
+loadProducts();
+
+</script>
+
+</body>
+</html>

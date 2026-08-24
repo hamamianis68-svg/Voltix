@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+enum UserRole {
+  CUSTOMER
+  SELLER
+  ADMIN
+}
+
+enum ProductStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  OUT_OF_STOCK
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  COD
+  ONLINE
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  phone        String?
+  role         UserRole  @default(CUSTOMER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  products     Product[]
+  orders       Order[]
+  addresses    Address[]
+  cart         Cart?
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique
+  createdAt   DateTime  @default(now())
+
+  products    Product[]
+}
+
+model Product {
+  id          Int           @id @default(autoincrement())
+  name        String
+  slug        String        @unique
+  description String?
+  price       Float
+  stock       Int           @default(0)
+  imageUrl    String?
+  status      ProductStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  sellerId    Int
+  seller      User          @relation(fields: [sellerId], references: [id])
+
+  categoryId  Int
+  category    Category      @relation(fields: [categoryId], references: [id])
+
+  orderItems  OrderItem[]
+  cartItems   CartItem[]
+}
+
+model Address {
+  id           Int      @id @default(autoincrement())
+  fullName     String
+  phone        String
+  city         String
+  address      String
+  postalCode   String?
+  createdAt    DateTime @default(now())
+
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id])
+
+  orders       Order[]
+}
+
+model Order {
+  id              Int           @id @default(autoincrement())
+  status          OrderStatus   @default(PENDING)
+  total           Float
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  userId          Int
+  user            User          @relation(fields: [userId], references: [id])
+
+  addressId       Int
+  address         Address       @relation(fields: [addressId], references: [id])
+
+  items           OrderItem[]
+  payment         Payment?
+}
+
+model OrderItem {
+  id          Int       @id @default(autoincrement())
+  quantity    Int
+  price       Float
+
+  orderId     Int
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  productId   Int
+  product     Product   @relation(fields: [productId], references: [id])
+}
+
+model Payment {
+  id              Int           @id @default(autoincrement())
+  method          PaymentMethod
+  status          PaymentStatus @default(PENDING)
+  amount          Float
+  transactionId   String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  orderId         Int           @unique
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Cart {
+  id          Int        @id @default(autoincrement())
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  userId      Int        @unique
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  items       CartItem[]
+}
+
+model CartItem {
+  id          Int       @id @default(autoincrement())
+  quantity    Int       @default(1)
+
+  cartId      Int
+  cart        Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  productId   Int
+  product     Product   @relation(fields: [productId], references: [id])
+
+  @@unique([cartId, productId])
+}
