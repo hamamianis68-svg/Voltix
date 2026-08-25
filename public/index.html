@@ -177,6 +177,153 @@ textarea{
 .hidden{
   display:none!important;
 }
+
+/* ================================
+   ADMIN DASHBOARD
+================================ */
+
+.admin-btn{
+  background:#7c3aed;
+  display:none;
+}
+
+.admin-btn.visible{
+  display:inline-block;
+}
+
+.admin-modal .panel{
+  max-width:1100px;
+  width:100%;
+}
+
+.admin-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+
+.admin-header h2{
+  margin:0;
+}
+
+.admin-stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:15px;
+  margin-bottom:25px;
+}
+
+.admin-stat{
+  background:white;
+  border-radius:14px;
+  padding:20px;
+  box-shadow:0 4px 15px #0000000d;
+  border:1px solid #eef0f4;
+}
+
+.admin-stat .icon{
+  font-size:28px;
+  margin-bottom:8px;
+}
+
+.admin-stat .label{
+  color:#6b7280;
+  font-size:14px;
+}
+
+.admin-stat .value{
+  font-size:27px;
+  font-weight:bold;
+  margin-top:5px;
+}
+
+.admin-section{
+  background:white;
+  border-radius:14px;
+  padding:20px;
+  box-shadow:0 4px 15px #0000000d;
+  margin-bottom:20px;
+}
+
+.admin-section h3{
+  margin-top:0;
+}
+
+.admin-request{
+  border:1px solid #e5e7eb;
+  border-radius:12px;
+  padding:16px;
+  margin:12px 0;
+  background:#fafafa;
+}
+
+.admin-request-header{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:10px;
+}
+
+.admin-request-title{
+  font-size:18px;
+  font-weight:bold;
+}
+
+.status-badge{
+  display:inline-block;
+  padding:5px 10px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:bold;
+}
+
+.status-pending{
+  background:#fef3c7;
+  color:#92400e;
+}
+
+.status-approved{
+  background:#d1fae5;
+  color:#065f46;
+}
+
+.status-rejected{
+  background:#fee2e2;
+  color:#991b1b;
+}
+
+.admin-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+
+.admin-note{
+  width:100%;
+  min-height:70px;
+  margin-top:10px;
+}
+
+.admin-message{
+  margin:10px 0;
+}
+
+@media(max-width:600px){
+  .admin-modal .panel{
+    max-height:95vh;
+    padding:15px;
+  }
+
+  .admin-stats{
+    grid-template-columns:1fr 1fr;
+  }
+}
+
 </style>
 </head>
 
@@ -191,6 +338,8 @@ textarea{
 <button onclick="openCart()">🛒 السلة (<span id="cartCount">0</span>)</button>
 <button onclick="openAccount()">👤 الحساب</button>
 <button onclick="openSeller()">🏪 البائع</button>
+<button id="adminButton" class="admin-btn" onclick="openAdmin()">👑 الإدارة</button>
+
 </nav>
 
 </header>
@@ -330,6 +479,78 @@ textarea{
 </div>
 
 
+
+<!-- ADMIN DASHBOARD -->
+
+<div id="adminModal" class="modal admin-modal">
+
+  <div class="panel">
+
+    <button class="btn-red" onclick="closeAll()">إغلاق</button>
+
+    <div class="admin-header">
+
+      <div>
+        <h2>👑 لوحة إدارة VolTix</h2>
+        <p>إدارة المنصة والتجار والطلبات</p>
+      </div>
+
+      <button onclick="loadAdminDashboard()">
+        🔄 تحديث
+      </button>
+
+    </div>
+
+    <div id="adminMessage" class="admin-message"></div>
+
+    <div class="admin-stats">
+
+      <div class="admin-stat">
+        <div class="icon">👥</div>
+        <div class="label">المستخدمون</div>
+        <div id="adminUsers" class="value">0</div>
+      </div>
+
+      <div class="admin-stat">
+        <div class="icon">📦</div>
+        <div class="label">المنتجات</div>
+        <div id="adminProducts" class="value">0</div>
+      </div>
+
+      <div class="admin-stat">
+        <div class="icon">🛒</div>
+        <div class="label">الطلبات</div>
+        <div id="adminOrders" class="value">0</div>
+      </div>
+
+      <div class="admin-stat">
+        <div class="icon">💰</div>
+        <div class="label">المبيعات</div>
+        <div id="adminSales" class="value">0 د.ت</div>
+      </div>
+
+      <div class="admin-stat">
+        <div class="icon">💵</div>
+        <div class="label">العمولات</div>
+        <div id="adminCommissions" class="value">0 د.ت</div>
+      </div>
+
+    </div>
+
+    <div class="admin-section">
+
+      <h3>🏪 طلبات التجار</h3>
+
+      <div id="adminSellerRequests">
+        جاري تحميل الطلبات...
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
 <!-- SELLER -->
 
 <div id="sellerModal" class="modal">
@@ -397,7 +618,9 @@ function saveCart(){
     JSON.stringify(cart)
   );
 
-  updateCartCount();
+  updateAdminButton();
+
+updateCartCount();
 
 }
 
@@ -1300,6 +1523,380 @@ async function loadSellerOrders(){
 }
 
 
+
+/* ==========================================
+   ADMIN DASHBOARD
+========================================== */
+
+function updateAdminButton(){
+
+  const button =
+    document.getElementById('adminButton');
+
+  if(!button){
+    return;
+  }
+
+  if(
+    currentUser &&
+    currentUser.role === 'ADMIN' &&
+    token
+  ){
+
+    button.classList.add('visible');
+
+  }else{
+
+    button.classList.remove('visible');
+
+  }
+
+}
+
+
+function openAdmin(){
+
+  if(!currentUser || currentUser.role !== 'ADMIN'){
+
+    alert('صلاحيات الإدارة مطلوبة');
+
+    return;
+
+  }
+
+  openModal('adminModal');
+
+  loadAdminDashboard();
+
+}
+
+
+async function loadAdminDashboard(){
+
+  if(!currentUser || currentUser.role !== 'ADMIN'){
+
+    return;
+
+  }
+
+  const message =
+    document.getElementById('adminMessage');
+
+  message.innerHTML =
+    '<div class="message">جاري تحميل بيانات الإدارة...</div>';
+
+  try{
+
+    const statsResponse =
+      await fetch('/admin/stats',{
+        headers:{
+          'Authorization':'Bearer ' + token
+        }
+      });
+
+    const statsData =
+      await statsResponse.json();
+
+    if(!statsData.success){
+
+      message.innerHTML =
+        `<div class="message">${statsData.message}</div>`;
+
+      return;
+
+    }
+
+    const stats = statsData.stats;
+
+    document.getElementById('adminUsers').textContent =
+      Number(stats.users || 0);
+
+    document.getElementById('adminProducts').textContent =
+      Number(stats.products || 0);
+
+    document.getElementById('adminOrders').textContent =
+      Number(stats.orders || 0);
+
+    document.getElementById('adminSales').textContent =
+      Number(stats.sales || 0).toFixed(2) + ' د.ت';
+
+    document.getElementById('adminCommissions').textContent =
+      Number(stats.commissions || 0).toFixed(2) + ' د.ت';
+
+
+    await loadAdminSellerRequests();
+
+    message.innerHTML =
+      '<div class="message">تم تحديث لوحة الإدارة بنجاح.</div>';
+
+  }catch(error){
+
+    console.error(error);
+
+    message.innerHTML =
+      '<div class="message">تعذر الاتصال بخادم الإدارة.</div>';
+
+  }
+
+}
+
+
+async function loadAdminSellerRequests(){
+
+  const box =
+    document.getElementById('adminSellerRequests');
+
+  box.innerHTML =
+    '<div class="message">جاري تحميل طلبات التجار...</div>';
+
+  try{
+
+    const response =
+      await fetch('/admin/seller-requests',{
+        headers:{
+          'Authorization':'Bearer ' + token
+        }
+      });
+
+    const data =
+      await response.json();
+
+    if(!data.success){
+
+      box.innerHTML =
+        `<div class="message">${data.message}</div>`;
+
+      return;
+
+    }
+
+    if(!data.requests.length){
+
+      box.innerHTML =
+        '<div class="message">لا توجد طلبات تجار.</div>';
+
+      return;
+
+    }
+
+
+    box.innerHTML =
+      data.requests.map(request => {
+
+        let statusText = request.status;
+        let statusClass = 'status-pending';
+
+        if(request.status === 'APPROVED'){
+          statusText = 'تمت الموافقة';
+          statusClass = 'status-approved';
+        }
+
+        if(request.status === 'REJECTED'){
+          statusText = 'مرفوض';
+          statusClass = 'status-rejected';
+        }
+
+        if(request.status === 'PENDING'){
+          statusText = 'قيد المراجعة';
+          statusClass = 'status-pending';
+        }
+
+
+        return `
+
+          <div class="admin-request">
+
+            <div class="admin-request-header">
+
+              <div class="admin-request-title">
+                🏪 ${escapeAdminHtml(request.business_name || 'بدون اسم')}
+              </div>
+
+              <span class="status-badge ${statusClass}">
+                ${statusText}
+              </span>
+
+            </div>
+
+            <div>
+              <b>صاحب الطلب:</b>
+              ${escapeAdminHtml(request.user_name || '')}
+            </div>
+
+            <div>
+              <b>البريد:</b>
+              ${escapeAdminHtml(request.user_email || '')}
+            </div>
+
+            <div>
+              <b>الهاتف:</b>
+              ${escapeAdminHtml(request.phone || '')}
+            </div>
+
+            <div>
+              <b>الوصف:</b>
+              ${escapeAdminHtml(request.description || '')}
+            </div>
+
+            <div>
+              <b>تاريخ الطلب:</b>
+              ${escapeAdminHtml(request.created_at || '')}
+            </div>
+
+            ${
+              request.admin_note
+              ? `
+                <div class="message">
+                  <b>ملاحظة الإدارة:</b><br>
+                  ${escapeAdminHtml(request.admin_note)}
+                </div>
+              `
+              : ''
+            }
+
+            ${
+              request.status === 'PENDING'
+              ? `
+                <div class="admin-actions">
+
+                  <button
+                    class="btn-green"
+                    onclick="approveAdminSeller(${Number(request.id)})">
+                    ✅ الموافقة
+                  </button>
+
+                  <button
+                    class="btn-red"
+                    onclick="rejectAdminSeller(${Number(request.id)})">
+                    ❌ رفض الطلب
+                  </button>
+
+                </div>
+              `
+              : ''
+            }
+
+          </div>
+
+        `;
+
+      }).join('');
+
+  }catch(error){
+
+    console.error(error);
+
+    box.innerHTML =
+      '<div class="message">تعذر تحميل طلبات التجار.</div>';
+
+  }
+
+}
+
+
+async function approveAdminSeller(id){
+
+  if(!confirm('هل تريد الموافقة على طلب هذا التاجر؟')){
+
+    return;
+
+  }
+
+  try{
+
+    const response =
+      await fetch(
+        '/admin/seller-requests/' + id + '/approve',
+        {
+          method:'POST',
+          headers:{
+            'Authorization':'Bearer ' + token
+          }
+        }
+      );
+
+    const data =
+      await response.json();
+
+    alert(data.message);
+
+    if(data.success){
+
+      await loadAdminDashboard();
+
+    }
+
+  }catch(error){
+
+    alert('حدث خطأ أثناء الموافقة على الطلب.');
+
+  }
+
+}
+
+
+async function rejectAdminSeller(id){
+
+  const note =
+    prompt(
+      'اكتب سبب رفض طلب التاجر (اختياري):'
+    );
+
+  if(note === null){
+
+    return;
+
+  }
+
+  try{
+
+    const response =
+      await fetch(
+        '/admin/seller-requests/' + id + '/reject',
+        {
+          method:'POST',
+          headers:{
+            'Content-Type':'application/json',
+            'Authorization':'Bearer ' + token
+          },
+          body:JSON.stringify({
+            adminNote: note.trim()
+          })
+        }
+      );
+
+    const data =
+      await response.json();
+
+    alert(data.message);
+
+    if(data.success){
+
+      await loadAdminDashboard();
+
+    }
+
+  }catch(error){
+
+    alert('حدث خطأ أثناء رفض الطلب.');
+
+  }
+
+}
+
+
+function escapeAdminHtml(value){
+
+  return String(value ?? '')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#039;');
+
+}
+
+
 function showHome(){
 
   closeAll();
@@ -1316,13 +1913,47 @@ updateCartCount();
 
 loadProducts();
 
-if(currentUser){
+if(currentUser && token){
 
   fetch('/me',{
     headers:{
       'Authorization':'Bearer ' + token
     }
-  }).catch(()=>{});
+  })
+  .then(response => response.json())
+  .then(data => {
+
+    if(data.success && data.user){
+
+      currentUser = data.user;
+
+      localStorage.setItem(
+        'voltix_user',
+        JSON.stringify(currentUser)
+      );
+
+    }else{
+
+      currentUser = null;
+      token = '';
+
+      localStorage.removeItem('voltix_user');
+      localStorage.removeItem('voltix_token');
+
+    }
+
+    updateAdminButton();
+
+  })
+  .catch(() => {
+
+    updateAdminButton();
+
+  });
+
+}else{
+
+  updateAdminButton();
 
 }
 

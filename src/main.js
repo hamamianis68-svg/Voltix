@@ -157,10 +157,7 @@ class AppController {
     const password = clean(body.password);
     const phone = clean(body.phone);
 
-    const role =
-      body.role === 'SELLER'
-        ? 'SELLER'
-        : 'CUSTOMER';
+    const role = 'CUSTOMER';
 
     if (!name || !email || !password) {
 
@@ -344,7 +341,108 @@ class AppController {
     };
 
   }
+async requestSeller(req, body) {
+  const userId = getSessionUser(req);
 
+  if (!userId) {
+    return {
+      success: false,
+      message: 'يجب تسجيل الدخول أولاً'
+    };
+  }
+
+  const businessName = clean(body.businessName);
+  const description = clean(body.description);
+  const phone = clean(body.phone);
+
+  if (!businessName) {
+    return {
+      success: false,
+      message: 'اسم المتجر مطلوب'
+    };
+  }
+
+  const db = await getDatabase();
+  const user = findUserById(db, userId);
+
+  if (!user) {
+    return {
+      success: false,
+      message: 'المستخدم غير موجود'
+    };
+  }
+
+  if (user.role === 'SELLER') {
+    return {
+      success: false,
+      message: 'أنت تاجر بالفعل'
+    };
+  }
+
+  if (user.role === 'ADMIN') {
+    return {
+      success: false,
+      message: 'حساب الإدارة لا يحتاج إلى طلب تاجر'
+    };
+  }
+
+  const existing = rows(
+    db,
+    `
+      SELECT id, status
+      FROM seller_requests
+      WHERE user_id = ?
+      LIMIT 1
+    `,
+    [userId]
+  )[0];
+
+  if (existing) {
+    if (existing.status === 'PENDING') {
+      return {
+        success: false,
+        message: 'لديك طلب تاجر قيد المراجعة'
+      };
+    }
+
+    if (existing.status === 'APPROVED') {
+      return {
+        success: false,
+        message: 'تمت الموافقة على طلبك'
+      };
+    }
+  }
+
+  const stmt = db.prepare(`
+    INSERT INTO seller_requests
+    (
+      user_id,
+      business_name,
+      description,
+      phone,
+      status,
+      created_at,
+      updated_at
+    )
+    VALUES (?, ?, ?, ?, 'PENDING', datetime('now'), datetime('now'))
+  `);
+
+  stmt.run([
+    userId,
+    businessName,
+    description || null,
+    phone || user.phone || null
+  ]);
+
+  stmt.free();
+
+  saveDatabase();
+
+  return {
+    success: true,
+    message: 'تم إرسال طلب التاجر بنجاح، وسيتم مراجعته من الإدارة'
+  };
+}
   async addProduct(req, body) {
 
     const userId =
@@ -888,6 +986,218 @@ class AppController {
 
   }
 
+  async adminSellerRequests(req) {
+    const userId = getSessionUser(req);
+
+    if (!userId) {
+      return {
+        success: false,
+        message: 'يجب تسجيل الدخول'
+      };
+    }
+
+    const db = await getDatabase();
+    const user = findUserById(db, userId);
+
+    if (!user || user.role !== 'ADMIN') {
+      return {
+        success: false,
+        message: 'صلاحيات الإدارة مطلوبة'
+      };
+    }
+
+    const requests = rows(
+      db,
+      `
+        SELECT
+          sr.id,
+          sr.user_id,
+          sr.business_name,
+          sr.description,
+          sr.phone,
+          sr.status,
+          sr.admin_note,
+          sr.created_at,
+          u.name AS user_name,
+          u.email AS user_email
+        FROM seller_requests sr
+        JOIN users u ON u.id = sr.user_id
+        ORDER BY sr.created_at DESC
+      `
+    );
+
+    return {
+      success: true,
+      requests
+    };
+  }
+
+  async approveSellerRequest(req) {
+    const userId = getSessionUser(req);
+
+    if (!userId) {
+      return {
+        success: false,
+        message: 'يجب تسجيل الدخول'
+      };
+    }
+
+    const db = await getDatabase();
+    const admin = findUserById(db, userId);
+
+    if (!admin || admin.role !== 'ADMIN') {
+      return {
+        success: false,
+        message: 'صلاحيات الإدارة مطلوبة'
+      };
+    }
+
+    const requestId = Number(req.params.id);
+
+    if (!Number.isInteger(requestId)) {
+      return {
+        success: false,
+        message: 'رقم الطلب غير صحيح'
+      };
+    }
+
+    const request = rows(
+      db,
+      `
+        SELECT id, user_id, status
+        FROM seller_requests
+        WHERE id = ?
+        LIMIT 1
+      `,
+      [requestId]
+    )[0];
+
+    if (!request) {
+      return {
+        success: false,
+        message: 'طلب التاجر غير موجود'
+      };
+    }
+
+    if (request.status !== 'PENDING') {
+      return {
+        success: false,
+        message: 'هذا الطلب تمت معالجته مسبقًا'
+      };
+    }
+
+    const user = findUserById(db, request.user_id);
+
+    if (!user) {
+      return {
+        success: false,
+        message: 'المستخدم غير موجود'
+      };
+    }
+
+    db.run(`
+      UPDATE users
+      SET role = 'SELLER',
+          updated_at = datetime('now')
+      WHERE id = ?
+    `, [request.user_id]);
+
+    db.run(`
+      UPDATE seller_requests
+      SET status = 'APPROVED',
+          updated_at = datetime('now')
+      WHERE id = ?
+    `, [requestId]);
+
+    saveDatabase();
+
+    return {
+      success: true,
+      message: 'تمت الموافقة على طلب التاجر',
+      userId: request.user_id,
+      role: 'SELLER'
+    };
+  }
+
+  async rejectSellerRequest(req, body) {
+    const userId = getSessionUser(req);
+
+    if (!userId) {
+      return {
+        success: false,
+        message: 'يجب تسجيل الدخول'
+      };
+    }
+
+    const db = await getDatabase();
+    const admin = findUserById(db, userId);
+
+    if (!admin || admin.role !== 'ADMIN') {
+      return {
+        success: false,
+        message: 'صلاحيات الإدارة مطلوبة'
+      };
+    }
+
+    const requestId = Number(req.params.id);
+
+    if (!Number.isInteger(requestId)) {
+      return {
+        success: false,
+        message: 'رقم الطلب غير صحيح'
+      };
+    }
+
+    const request = rows(
+      db,
+      `
+        SELECT id, status
+        FROM seller_requests
+        WHERE id = ?
+        LIMIT 1
+      `,
+      [requestId]
+    )[0];
+
+    if (!request) {
+      return {
+        success: false,
+        message: 'طلب التاجر غير موجود'
+      };
+    }
+
+    if (request.status !== 'PENDING') {
+      return {
+        success: false,
+        message: 'هذا الطلب تمت معالجته مسبقًا'
+      };
+    }
+
+    const adminNote = clean(body && body.adminNote);
+
+    const stmt = db.prepare(`
+      UPDATE seller_requests
+      SET status = 'REJECTED',
+          admin_note = ?,
+          updated_at = datetime('now')
+      WHERE id = ?
+    `);
+
+    stmt.run([
+      adminNote || null,
+      requestId
+    ]);
+
+    stmt.free();
+
+    saveDatabase();
+
+    return {
+      success: true,
+      message: 'تم رفض طلب التاجر'
+    };
+  }
+
   async adminStats(req) {
 
     const userId =
@@ -1081,6 +1391,40 @@ Get('seller/orders')(
 
 Req()(AppController.prototype, 'sellerOrders', 0);
 
+Get('admin/seller-requests')(
+  AppController.prototype,
+  'adminSellerRequests',
+  Object.getOwnPropertyDescriptor(
+    AppController.prototype,
+    'adminSellerRequests'
+  )
+);
+
+Req()(AppController.prototype, 'adminSellerRequests', 0);
+
+Post('admin/seller-requests/:id/approve')(
+  AppController.prototype,
+  'approveSellerRequest',
+  Object.getOwnPropertyDescriptor(
+    AppController.prototype,
+    'approveSellerRequest'
+  )
+);
+
+Req()(AppController.prototype, 'approveSellerRequest', 0);
+
+Post('admin/seller-requests/:id/reject')(
+  AppController.prototype,
+  'rejectSellerRequest',
+  Object.getOwnPropertyDescriptor(
+    AppController.prototype,
+    'rejectSellerRequest'
+  )
+);
+
+Req()(AppController.prototype, 'rejectSellerRequest', 0);
+Body()(AppController.prototype, 'rejectSellerRequest', 1);
+
 Get('admin/stats')(
   AppController.prototype,
   'adminStats',
@@ -1091,6 +1435,19 @@ Get('admin/stats')(
 );
 
 Req()(AppController.prototype, 'adminStats', 0);
+
+Post('seller/request')(
+  AppController.prototype,
+  'requestSeller',
+  Object.getOwnPropertyDescriptor(
+    AppController.prototype,
+    'requestSeller'
+  )
+);
+
+Req()(AppController.prototype, 'requestSeller', 0);
+
+Body()(AppController.prototype, 'requestSeller', 1);
 
 class AppModule {}
 

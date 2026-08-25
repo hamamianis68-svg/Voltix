@@ -17,8 +17,6 @@ async function getDatabase() {
   if (fs.existsSync(DB_PATH)) {
     const file = fs.readFileSync(DB_PATH);
     db = new SQL.Database(file);
-  } else {
-    db = new SQL.Database();
     createTables();
     saveDatabase();
   }
@@ -45,7 +43,18 @@ function createTables() {
       slug TEXT NOT NULL UNIQUE,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
-
+CREATE TABLE IF NOT EXISTS seller_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL UNIQUE,
+  business_name TEXT NOT NULL,
+  description TEXT,
+  phone TEXT,
+  status TEXT NOT NULL DEFAULT 'PENDING',
+  admin_note TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
     CREATE TABLE IF NOT EXISTS products (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
