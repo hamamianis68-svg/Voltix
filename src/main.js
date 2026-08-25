@@ -1479,8 +1479,10 @@ async function bootstrap() {
 
   app.enableCors();
 
+  const port = process.env.PORT || 3000;
+
   await app.listen(
-    3000,
+    port,
     '0.0.0.0'
   );
 
@@ -1488,10 +1490,10 @@ async function bootstrap() {
   console.log('================================');
   console.log('       VolTix MARKETPLACE');
   console.log('================================');
-  console.log('API:      http://127.0.0.1:3000/api');
-  console.log('Products: http://127.0.0.1:3000/products');
-  console.log('Orders:   http://127.0.0.1:3000/orders');
-  console.log('Store:    http://127.0.0.1:3000');
+  console.log('API:      http://localhost:${port}/api');
+  console.log('Products: http://localhost:${port}/products');
+  console.log('Orders:   http://localhost:${port}/orders');
+  console.log('Store:    http://localhost:${port}');
   console.log('Commission: 5%');
   console.log('================================');
 
