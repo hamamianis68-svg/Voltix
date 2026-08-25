@@ -17,9 +17,12 @@ async function getDatabase() {
   if (fs.existsSync(DB_PATH)) {
     const file = fs.readFileSync(DB_PATH);
     db = new SQL.Database(file);
-    createTables();
-    saveDatabase();
+  } else {
+    db = new SQL.Database();
   }
+
+  createTables();
+  saveDatabase();
 
   return db;
 }
