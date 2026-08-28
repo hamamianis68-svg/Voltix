@@ -1332,9 +1332,219 @@ async requestSeller(req, body) {
 
   }
 
+
+  async settingsMe(req) {
+    try {
+      const userId = getSessionUser(req);
+
+      if (!userId) {
+        return {
+          success: false,
+          message: 'غير مسجل الدخول'
+        };
+      }
+
+      const db = await getDatabase();
+      const user = findUserById(db, userId);
+
+      if (!user) {
+        return {
+          success: false,
+          message: 'المستخدم غير موجود'
+        };
+      }
+
+      return {
+        success: true,
+        user: userPublic(user)
+      };
+
+    } catch (error) {
+      console.error('SETTINGS_ME_ERROR:', error);
+
+      return {
+        success: false,
+        message: 'حدث خطأ في إعدادات الحساب'
+      };
+    }
+  }
+
+  async settingsProfile(req, body) {
+    try {
+      const userId = getSessionUser(req);
+
+      if (!userId) {
+        return {
+          success: false,
+          message: 'يجب تسجيل الدخول أولًا'
+        };
+      }
+
+      const name = clean(body.name);
+      const phone = clean(body.phone);
+
+      if (!name) {
+        return {
+          success: false,
+          message: 'الاسم مطلوب'
+        };
+      }
+
+      const db = await getDatabase();
+
+      const stmt = db.prepare(`
+        UPDATE users
+        SET name = ?, phone = ?
+        WHERE id = ?
+      `);
+
+      stmt.run([name, phone || null, userId]);
+      stmt.free();
+
+      saveDatabase();
+
+      const user = findUserById(db, userId);
+
+      return {
+        success: true,
+        message: 'تم حفظ معلومات الحساب',
+        user: userPublic(user)
+      };
+
+    } catch (error) {
+      console.error('SETTINGS_PROFILE_ERROR:', error);
+
+      return {
+        success: false,
+        message: 'تعذر حفظ معلومات الحساب'
+      };
+    }
+  }
+
+  async settingsPassword(req, body) {
+    try {
+      const userId = getSessionUser(req);
+
+      if (!userId) {
+        return {
+          success: false,
+          message: 'يجب تسجيل الدخول أولًا'
+        };
+      }
+
+      const currentPassword = String(
+        body.currentPassword || ''
+      );
+
+      const newPassword = String(
+        body.newPassword || ''
+      );
+
+      if (!currentPassword || !newPassword) {
+        return {
+          success: false,
+          message: 'أدخل كلمة المرور الحالية والجديدة'
+        };
+      }
+
+      if (newPassword.length < 6) {
+        return {
+          success: false,
+          message: 'كلمة المرور الجديدة يجب أن تحتوي على 6 أحرف على الأقل'
+        };
+      }
+
+      const db = await getDatabase();
+      const user = findUserById(db, userId);
+
+      if (!user) {
+        return {
+          success: false,
+          message: 'المستخدم غير موجود'
+        };
+      }
+
+      const valid = await bcrypt.compare(
+        currentPassword,
+        user.password_hash
+      );
+
+      if (!valid) {
+        return {
+          success: false,
+          message: 'كلمة المرور الحالية غير صحيحة'
+        };
+      }
+
+      const passwordHash =
+        await bcrypt.hash(newPassword, 10);
+
+      const stmt = db.prepare(`
+        UPDATE users
+        SET password_hash = ?
+        WHERE id = ?
+      `);
+
+      stmt.run([passwordHash, userId]);
+      stmt.free();
+
+      saveDatabase();
+
+      return {
+        success: true,
+        message: 'تم تغيير كلمة المرور بنجاح'
+      };
+
+    } catch (error) {
+      console.error('SETTINGS_PASSWORD_ERROR:', error);
+
+      return {
+        success: false,
+        message: 'تعذر تغيير كلمة المرور'
+      };
+    }
+  }
+
 }
 
 Controller()(AppController);
+
+Get('settings/me')(
+  AppController.prototype,
+  'settingsMe',
+  Object.getOwnPropertyDescriptor(
+    AppController.prototype,
+    'settingsMe'
+  )
+);
+
+Req()(AppController.prototype, 'settingsMe', 0);
+
+Post('settings/profile')(
+  AppController.prototype,
+  'settingsProfile',
+  Object.getOwnPropertyDescriptor(
+    AppController.prototype,
+    'settingsProfile'
+  )
+);
+
+Req()(AppController.prototype, 'settingsProfile', 0);
+Body()(AppController.prototype, 'settingsProfile', 1);
+
+Post('settings/password')(
+  AppController.prototype,
+  'settingsPassword',
+  Object.getOwnPropertyDescriptor(
+    AppController.prototype,
+    'settingsPassword'
+  )
+);
+
+Req()(AppController.prototype, 'settingsPassword', 0);
+Body()(AppController.prototype, 'settingsPassword', 1);
+
+
 
 Get('api')(
   AppController.prototype,
@@ -1539,173 +1749,6 @@ async function bootstrap() {
   // =======================================================
   // VolTix Account Settings API
   // =======================================================
-
-  app.get('/settings/me', async (req, res) => {
-    try {
-      const userId = getSessionUser(req);
-
-      if (!userId) {
-        return res.status(401).json({
-          success: false,
-          message: 'غير مسجل الدخول'
-        });
-      }
-
-      const db = await getDatabase();
-      const user = findUserById(db, userId);
-
-      if (!user) {
-        return res.status(404).json({
-          success: false,
-          message: 'المستخدم غير موجود'
-        });
-      }
-
-      return res.json({
-        success: true,
-        user: userPublic(user)
-      });
-
-    } catch (error) {
-      console.error('SETTINGS_ME_ERROR:', error);
-
-      return res.status(500).json({
-        success: false,
-        message: 'حدث خطأ في إعدادات الحساب'
-      });
-    }
-  });
-
-  app.post('/settings/profile', async (req, res) => {
-    try {
-      const userId = getSessionUser(req);
-
-      if (!userId) {
-        return res.status(401).json({
-          success: false,
-          message: 'يجب تسجيل الدخول أولًا'
-        });
-      }
-
-      const name = clean(req.body.name);
-      const phone = clean(req.body.phone);
-
-      if (!name) {
-        return res.status(400).json({
-          success: false,
-          message: 'الاسم مطلوب'
-        });
-      }
-
-      const db = await getDatabase();
-
-      const stmt = db.prepare(`
-        UPDATE users
-        SET name = ?, phone = ?, updated_at = datetime('now')
-        WHERE id = ?
-      `);
-
-      stmt.run([name, phone || null, userId]);
-      stmt.free();
-
-      saveDatabase();
-
-      const user = findUserById(db, userId);
-
-      return res.json({
-        success: true,
-        message: 'تم حفظ معلومات الحساب',
-        user: userPublic(user)
-      });
-
-    } catch (error) {
-      console.error('SETTINGS_PROFILE_ERROR:', error);
-
-      return res.status(500).json({
-        success: false,
-        message: 'تعذر حفظ معلومات الحساب'
-      });
-    }
-  });
-
-  app.post('/settings/password', async (req, res) => {
-    try {
-      const userId = getSessionUser(req);
-
-      if (!userId) {
-        return res.status(401).json({
-          success: false,
-          message: 'يجب تسجيل الدخول أولًا'
-        });
-      }
-
-      const currentPassword = clean(req.body.currentPassword);
-      const newPassword = clean(req.body.newPassword);
-
-      if (!currentPassword || !newPassword) {
-        return res.status(400).json({
-          success: false,
-          message: 'أدخل كلمة المرور الحالية والجديدة'
-        });
-      }
-
-      if (newPassword.length < 6) {
-        return res.status(400).json({
-          success: false,
-          message: 'كلمة المرور الجديدة يجب أن تحتوي على 6 أحرف على الأقل'
-        });
-      }
-
-      const db = await getDatabase();
-      const user = findUserById(db, userId);
-
-      if (!user) {
-        return res.status(404).json({
-          success: false,
-          message: 'المستخدم غير موجود'
-        });
-      }
-
-      const valid = await bcrypt.compare(
-        currentPassword,
-        user.password_hash
-      );
-
-      if (!valid) {
-        return res.status(400).json({
-          success: false,
-          message: 'كلمة المرور الحالية غير صحيحة'
-        });
-      }
-
-      const passwordHash =
-        await bcrypt.hash(newPassword, 10);
-
-      const stmt = db.prepare(`
-        UPDATE users
-        SET password_hash = ?, updated_at = datetime('now')
-        WHERE id = ?
-      `);
-
-      stmt.run([passwordHash, userId]);
-      stmt.free();
-
-      saveDatabase();
-
-      return res.json({
-        success: true,
-        message: 'تم تغيير كلمة المرور بنجاح'
-      });
-
-    } catch (error) {
-      console.error('SETTINGS_PASSWORD_ERROR:', error);
-
-      return res.status(500).json({
-        success: false,
-        message: 'تعذر تغيير كلمة المرور'
-      });
-    }
-  });
 
   const port = process.env.PORT || 10000;
 
