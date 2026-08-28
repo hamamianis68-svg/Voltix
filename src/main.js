@@ -20,6 +20,19 @@ const {
 
 const sessions = new Map();
 
+function loadSessions(db) {
+  const list = rows(
+    db,
+    `SELECT token,user_id FROM sessions`
+  );
+
+  for (const session of list) {
+    sessions.set(session.token, session.user_id);
+  }
+
+  console.log(`Loaded ${list.length} saved sessions`);
+}
+
 const COMMISSION_RATE = 5;
 
 function clean(value) {
@@ -157,7 +170,8 @@ class AppController {
     const password = clean(body.password);
     const phone = clean(body.phone);
 
-    const role = 'CUSTOMER';
+    const requestedRole = clean(body.role).toUpperCase();
+    const role = requestedRole === 'SELLER' ? 'SELLER' : 'CUSTOMER';
 
     if (!name || !email || !password) {
 
@@ -227,9 +241,25 @@ class AppController {
 
     const user = findUserByEmail(db, email);
 
+    const token = crypto.randomBytes(32).toString('hex');
+
+    sessions.set(token, user.id);
+
+    const sessionStmt = db.prepare(`
+      INSERT OR REPLACE INTO sessions
+      (token,user_id,created_at,updated_at)
+      VALUES (?, ?, datetime('now'), datetime('now'))
+    `);
+
+    sessionStmt.run([token, user.id]);
+    sessionStmt.free();
+
+    saveDatabase();
+
     return {
       success: true,
-      message: 'تم إنشاء الحساب بنجاح',
+      message: 'تم إنشاء الحساب وتسجيل الدخول بنجاح',
+      token,
       user: userPublic(user)
     };
 
@@ -276,6 +306,17 @@ class AppController {
       crypto.randomBytes(32).toString('hex');
 
     sessions.set(token, user.id);
+
+    const sessionStmt = db.prepare(`
+      INSERT OR REPLACE INTO sessions
+      (token,user_id,created_at,updated_at)
+      VALUES (?, ?, datetime('now'), datetime('now'))
+    `);
+
+    sessionStmt.run([token, user.id]);
+    sessionStmt.free();
+
+    saveDatabase();
 
     return {
       success: true,
@@ -332,6 +373,18 @@ class AppController {
         auth.substring(7);
 
       sessions.delete(token);
+
+      const db = await getDatabase();
+
+      const stmt = db.prepare(`
+        DELETE FROM sessions
+        WHERE token = ?
+      `);
+
+      stmt.run([token]);
+      stmt.free();
+
+      saveDatabase();
 
     }
 
@@ -1470,6 +1523,9 @@ async function bootstrap() {
     await NestFactory.create(AppModule, {
       bodyParser: true
     });
+  const database = await getDatabase();
+  loadSessions(database);
+
 
   app.useBodyParser('json', { limit: '5mb' });
   app.useBodyParser('urlencoded', {
@@ -1478,6 +1534,178 @@ async function bootstrap() {
   });
 
   app.enableCors();
+
+
+  // =======================================================
+  // VolTix Account Settings API
+  // =======================================================
+
+  app.get('/settings/me', async (req, res) => {
+    try {
+      const userId = getSessionUser(req);
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'غير مسجل الدخول'
+        });
+      }
+
+      const db = await getDatabase();
+      const user = findUserById(db, userId);
+
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: 'المستخدم غير موجود'
+        });
+      }
+
+      return res.json({
+        success: true,
+        user: userPublic(user)
+      });
+
+    } catch (error) {
+      console.error('SETTINGS_ME_ERROR:', error);
+
+      return res.status(500).json({
+        success: false,
+        message: 'حدث خطأ في إعدادات الحساب'
+      });
+    }
+  });
+
+  app.post('/settings/profile', async (req, res) => {
+    try {
+      const userId = getSessionUser(req);
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'يجب تسجيل الدخول أولًا'
+        });
+      }
+
+      const name = clean(req.body.name);
+      const phone = clean(req.body.phone);
+
+      if (!name) {
+        return res.status(400).json({
+          success: false,
+          message: 'الاسم مطلوب'
+        });
+      }
+
+      const db = await getDatabase();
+
+      const stmt = db.prepare(`
+        UPDATE users
+        SET name = ?, phone = ?, updated_at = datetime('now')
+        WHERE id = ?
+      `);
+
+      stmt.run([name, phone || null, userId]);
+      stmt.free();
+
+      saveDatabase();
+
+      const user = findUserById(db, userId);
+
+      return res.json({
+        success: true,
+        message: 'تم حفظ معلومات الحساب',
+        user: userPublic(user)
+      });
+
+    } catch (error) {
+      console.error('SETTINGS_PROFILE_ERROR:', error);
+
+      return res.status(500).json({
+        success: false,
+        message: 'تعذر حفظ معلومات الحساب'
+      });
+    }
+  });
+
+  app.post('/settings/password', async (req, res) => {
+    try {
+      const userId = getSessionUser(req);
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'يجب تسجيل الدخول أولًا'
+        });
+      }
+
+      const currentPassword = clean(req.body.currentPassword);
+      const newPassword = clean(req.body.newPassword);
+
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({
+          success: false,
+          message: 'أدخل كلمة المرور الحالية والجديدة'
+        });
+      }
+
+      if (newPassword.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'كلمة المرور الجديدة يجب أن تحتوي على 6 أحرف على الأقل'
+        });
+      }
+
+      const db = await getDatabase();
+      const user = findUserById(db, userId);
+
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: 'المستخدم غير موجود'
+        });
+      }
+
+      const valid = await bcrypt.compare(
+        currentPassword,
+        user.password_hash
+      );
+
+      if (!valid) {
+        return res.status(400).json({
+          success: false,
+          message: 'كلمة المرور الحالية غير صحيحة'
+        });
+      }
+
+      const passwordHash =
+        await bcrypt.hash(newPassword, 10);
+
+      const stmt = db.prepare(`
+        UPDATE users
+        SET password_hash = ?, updated_at = datetime('now')
+        WHERE id = ?
+      `);
+
+      stmt.run([passwordHash, userId]);
+      stmt.free();
+
+      saveDatabase();
+
+      return res.json({
+        success: true,
+        message: 'تم تغيير كلمة المرور بنجاح'
+      });
+
+    } catch (error) {
+      console.error('SETTINGS_PASSWORD_ERROR:', error);
+
+      return res.status(500).json({
+        success: false,
+        message: 'تعذر تغيير كلمة المرور'
+      });
+    }
+  });
 
   const port = process.env.PORT || 10000;
 

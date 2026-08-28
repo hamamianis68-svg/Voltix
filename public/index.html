@@ -324,6 +324,60 @@ textarea{
   }
 }
 
+
+.settings-box{
+  max-width:720px;
+  margin:20px auto;
+}
+
+.settings-section{
+  background:#111827;
+  border:1px solid #263244;
+  border-radius:14px;
+  padding:18px;
+  margin-bottom:15px;
+}
+
+.settings-section h3{
+  margin-top:0;
+}
+
+.settings-section input{
+  width:100%;
+  box-sizing:border-box;
+  margin:7px 0 12px;
+  padding:12px;
+  border-radius:9px;
+  border:1px solid #374151;
+  background:#0b1220;
+  color:white;
+}
+
+.settings-danger{
+  background:#7f1d1d !important;
+}
+
+.account-card{
+  background:#111827;
+  border:1px solid #263244;
+  border-radius:14px;
+  padding:18px;
+  margin:12px 0;
+}
+
+.file-upload{
+  display:block;
+  padding:12px;
+  border:2px dashed #374151;
+  border-radius:10px;
+  margin-top:8px;
+  cursor:pointer;
+}
+
+.file-upload input{
+  display:none;
+}
+
 </style>
 </head>
 
@@ -684,70 +738,59 @@ function openCart(){
 
 
 async function register(){
-
   const data = {
-
-    name:document.getElementById('regName').value.trim(),
-
-    email:document.getElementById('regEmail').value.trim(),
-
-    phone:document.getElementById('regPhone').value.trim(),
-
-    password:document.getElementById('regPassword').value,
-
-    role:document.getElementById('regRole').value
-
+    name: document.getElementById('regName').value.trim(),
+    email: document.getElementById('regEmail').value.trim(),
+    phone: document.getElementById('regPhone').value.trim(),
+    password: document.getElementById('regPassword').value,
+    role: document.getElementById('regRole').value
   };
 
+  try {
+    const response = await fetch('/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
 
-  try{
+    const result = await response.json();
 
-    const response =
-      await fetch('/register',{
-        method:'POST',
-
-        headers:{
-          'Content-Type':'application/json'
-        },
-
-        body:JSON.stringify(data)
-
-      });
-
-
-    const result =
-      await response.json();
-
-
-    document.getElementById(
-      'registerMessage'
-    ).innerHTML =
+    document.getElementById('registerMessage').innerHTML =
       `<div class="message">${result.message}</div>`;
 
-
-    if(result.success){
-
-      currentUser = result.user;
-
-      alert('تم إنشاء الحساب بنجاح');
-
-      closeAll();
-
-      openAccount();
-
+    if (!result.success) {
+      return;
     }
 
-  }catch(error){
+    currentUser = result.user;
+    token = result.token || '';
 
-    document.getElementById(
-      'registerMessage'
-    ).innerHTML =
+    localStorage.setItem(
+      'voltix_user',
+      JSON.stringify(currentUser)
+    );
+
+    localStorage.setItem(
+      'voltix_token',
+      token
+    );
+
+    updateAdminButton();
+
+    alert('تم إنشاء الحساب وتسجيل الدخول بنجاح');
+
+    closeAll();
+    openAccount();
+
+  } catch (error) {
+    console.error(error);
+
+    document.getElementById('registerMessage').innerHTML =
       '<div class="message">تعذر الاتصال بالخادم.</div>';
-
   }
-
 }
-
 
 async function login(){
 
@@ -1957,7 +2000,349 @@ if(currentUser && token){
 
 }
 
+
+async function openSettings(){
+
+  if(!currentUser || !token){
+    openLogin();
+    return;
+  }
+
+  closeAll();
+  openModal('settingsModal');
+
+  document.getElementById('settingsMessage').innerHTML =
+    '<div class="message">جارٍ تحميل الإعدادات...</div>';
+
+  try{
+
+    const response = await fetch('/settings/me',{
+      headers:{
+        'Authorization':'Bearer ' + token
+      }
+    });
+
+    const data = await response.json();
+
+    if(!data.success){
+
+      document.getElementById('settingsMessage').innerHTML =
+        `<div class="message">${data.message || 'تعذر تحميل الإعدادات'}</div>`;
+
+      return;
+    }
+
+    const user = data.user;
+
+    document.getElementById('settingsName').value =
+      user.name || '';
+
+    document.getElementById('settingsEmail').value =
+      user.email || '';
+
+    document.getElementById('settingsPhone').value =
+      user.phone || '';
+
+    document.getElementById('settingsAccountInfo').innerHTML = `
+      <p><strong>رقم الحساب:</strong> ${user.id}</p>
+      <p><strong>نوع الحساب:</strong> ${user.role}</p>
+      <p><strong>البريد:</strong> ${user.email}</p>
+    `;
+
+    document.getElementById('settingsMessage').innerHTML = '';
+
+  }catch(error){
+
+    console.error(error);
+
+    document.getElementById('settingsMessage').innerHTML =
+      '<div class="message">تعذر الاتصال بالخادم.</div>';
+  }
+}
+
+
+async function saveProfileSettings(){
+
+  if(!token) return;
+
+  const name =
+    document.getElementById('settingsName').value.trim();
+
+  const phone =
+    document.getElementById('settingsPhone').value.trim();
+
+  if(!name){
+
+    document.getElementById('settingsMessage').innerHTML =
+      '<div class="message">الاسم مطلوب.</div>';
+
+    return;
+  }
+
+  try{
+
+    const response = await fetch('/settings/profile',{
+      method:'POST',
+
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + token
+      },
+
+      body:JSON.stringify({
+        name,
+        phone
+      })
+    });
+
+    const data = await response.json();
+
+    document.getElementById('settingsMessage').innerHTML =
+      `<div class="message">${data.message}</div>`;
+
+    if(data.success){
+
+      currentUser = data.user;
+
+      localStorage.setItem(
+        'voltix_user',
+        JSON.stringify(currentUser)
+      );
+
+      if(typeof updateAdminButton === 'function'){
+        updateAdminButton();
+      }
+    }
+
+  }catch(error){
+
+    console.error(error);
+
+    document.getElementById('settingsMessage').innerHTML =
+      '<div class="message">تعذر الاتصال بالخادم.</div>';
+  }
+}
+
+
+async function changePassword(){
+
+  if(!token) return;
+
+  const currentPassword =
+    document.getElementById('currentPassword').value;
+
+  const newPassword =
+    document.getElementById('newPassword').value;
+
+  const confirmPassword =
+    document.getElementById('confirmPassword').value;
+
+  if(!currentPassword || !newPassword){
+
+    document.getElementById('settingsMessage').innerHTML =
+      '<div class="message">أدخل كلمة المرور الحالية والجديدة.</div>';
+
+    return;
+  }
+
+  if(newPassword !== confirmPassword){
+
+    document.getElementById('settingsMessage').innerHTML =
+      '<div class="message">تأكيد كلمة المرور غير مطابق.</div>';
+
+    return;
+  }
+
+  try{
+
+    const response = await fetch('/settings/password',{
+      method:'POST',
+
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + token
+      },
+
+      body:JSON.stringify({
+        currentPassword,
+        newPassword
+      })
+    });
+
+    const data = await response.json();
+
+    document.getElementById('settingsMessage').innerHTML =
+      `<div class="message">${data.message}</div>`;
+
+    if(data.success){
+
+      document.getElementById('currentPassword').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmPassword').value = '';
+    }
+
+  }catch(error){
+
+    console.error(error);
+
+    document.getElementById('settingsMessage').innerHTML =
+      '<div class="message">تعذر الاتصال بالخادم.</div>';
+  }
+}
+
+
+function addSettingsButton(){
+
+  const actions =
+    document.getElementById('accountActions');
+
+  if(!actions || !currentUser) return;
+
+  if(document.getElementById('settingsButton')) return;
+
+  const button = document.createElement('button');
+
+  button.id = 'settingsButton';
+  button.className = 'btn-dark';
+  button.textContent = '⚙️ الإعدادات';
+  button.onclick = openSettings;
+
+  actions.appendChild(button);
+}
+
+
+let selectedProductImageData = '';
+
+function prepareProductImage(input){
+
+  const file = input.files && input.files[0];
+
+  if(!file){
+    selectedProductImageData = '';
+    return;
+  }
+
+  if(!file.type.startsWith('image/')){
+
+    alert('اختر ملف صورة فقط.');
+    input.value = '';
+    return;
+  }
+
+  if(file.size > 4 * 1024 * 1024){
+
+    alert('حجم الصورة يجب أن يكون أقل من 4MB.');
+    input.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(){
+
+    selectedProductImageData =
+      reader.result;
+
+    const preview =
+      document.getElementById('productImagePreview');
+
+    if(preview){
+
+      preview.innerHTML = `
+        <img
+          src="${selectedProductImageData}"
+          style="
+            max-width:180px;
+            max-height:180px;
+            margin:10px 0;
+            border-radius:12px;
+          ">
+      `;
+    }
+
+    const urlInput =
+      document.getElementById('productImageUrl');
+
+    if(urlInput){
+      urlInput.value =
+        selectedProductImageData;
+    }
+  };
+
+  reader.readAsDataURL(file);
+}
+
 </script>
+
+
+<!-- VolTix Settings -->
+<div id="settingsModal" class="modal">
+  <div class="modal-content settings-box">
+
+    <h2>⚙️ إعدادات الحساب</h2>
+
+    <div id="settingsMessage"></div>
+
+    <div class="settings-section">
+      <h3>👤 معلومات الحساب</h3>
+
+      <label>الاسم</label>
+      <input id="settingsName" type="text">
+
+      <label>البريد الإلكتروني</label>
+      <input id="settingsEmail" type="email" readonly>
+
+      <label>رقم الهاتف</label>
+      <input id="settingsPhone" type="text">
+
+      <button onclick="saveProfileSettings()">
+        💾 حفظ المعلومات
+      </button>
+    </div>
+
+    <div class="settings-section">
+      <h3>🔑 تغيير كلمة المرور</h3>
+
+      <input
+        id="currentPassword"
+        type="password"
+        placeholder="كلمة المرور الحالية">
+
+      <input
+        id="newPassword"
+        type="password"
+        placeholder="كلمة المرور الجديدة">
+
+      <input
+        id="confirmPassword"
+        type="password"
+        placeholder="تأكيد كلمة المرور الجديدة">
+
+      <button onclick="changePassword()">
+        🔐 تغيير كلمة المرور
+      </button>
+    </div>
+
+    <div class="settings-section">
+      <h3>🛡️ الحساب</h3>
+
+      <div id="settingsAccountInfo"></div>
+
+      <button
+        class="btn-red settings-danger"
+        onclick="logout()">
+        🚪 تسجيل الخروج
+      </button>
+    </div>
+
+    <button
+      class="btn-dark"
+      onclick="closeAll()">
+      إغلاق
+    </button>
+
+  </div>
+</div>
 
 </body>
 </html>
